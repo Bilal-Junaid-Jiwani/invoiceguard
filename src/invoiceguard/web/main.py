@@ -26,6 +26,9 @@ the URL is the capability) and /healthz are never token-gated.
 Routes:
     GET  /                 invoice list + totals + status filter
                            (payout timing: ?as_of=YYYY-MM-DD projects it)
+    GET  /invoices.csv     the same invoice list as a CSV download
+                           (same ?status= filter and ?as_of= projection,
+                           plus per-invoice payout timing columns)
     GET  /invoices/{id}    invoice detail + timeline (same ?as_of=)
     GET  /sign/{token}     one-time contract signing page (e-signature)
     POST /sign/{token}     record the client's signature
@@ -45,7 +48,7 @@ from datetime import date
 
 import stripe
 from fastapi import Depends, FastAPI, Form, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -53,7 +56,11 @@ from . import db
 from ..config import is_placeholder, load_config
 from ..db import DB as CoreDB
 from ..late_fees import late_fee_summary
-from ..reports import payout_schedule_timing
+from ..reports import (
+    agency_summary,
+    dashboard_invoices_csv,
+    payout_schedule_timing,
+)
 
 
 def webhook_secret() -> str | None:
@@ -173,7 +180,7 @@ async def _dashboard_token_cookie(request: Request, call_next):
     response = await call_next(request)
     if (response.status_code < 400
             and (request.url.path == "/"
-                 or request.url.path.startswith("/invoices/"))):
+                 or request.url.path.startswith("/invoices"))):
         token = dashboard_token()
         presented = request.query_params.get("token")
         if token and presented and hmac.compare_digest(
@@ -206,8 +213,58 @@ def index(request: Request, status: str | None = Query(default=None),
         active=status or "all",
         statuses=db.STATUSES,
         payouts=_dashboard_payouts(as_of, status=status),
+        csv_url=_csv_url(status, as_of),
     )
     return templates.TemplateResponse(request, "index.html", ctx)
+
+
+def _csv_url(status: str | None, as_of: str | None) -> str:
+    """The /invoices.csv link for the index page's Download CSV link.
+
+    Carries the same status filter and as-of projection the page is
+    showing, so the downloaded spreadsheet is the list on screen.
+    """
+    params = []
+    if status:
+        params.append(f"status={status}")
+    if as_of:
+        params.append(f"as_of={as_of}")
+    return "/invoices.csv" + ("?" + "&".join(params) if params else "")
+
+
+@app.get("/invoices.csv", dependencies=[Depends(require_dashboard_token)])
+def invoices_csv(status: str | None = Query(default=None),
+                 as_of: str | None = Query(default=None)):
+    """The dashboard index as a CSV download.
+
+    The same invoice rows the index page lists — newest first, with
+    the same status filter and the same `?as_of=` projection — as a
+    spreadsheet through `reports.dashboard_invoices_csv()`: one row
+    per invoice with the client, project, kind, status, amount, paid
+    and outstanding, freelancer, due date, days overdue, and
+    escalation stage the page prints, plus the attributed
+    freelancer's payout timing in trailing `payout_status` /
+    `payout_date` columns, taken from the same `agency summary` rows
+    the page's Payouts section uses. Token-gated exactly like the
+    index page itself. An unknown status is a 404 and an invalid
+    as-of a 400, matching the index page. Read-only.
+    """
+    if status and status not in db.STATUSES:
+        raise HTTPException(status_code=404, detail="unknown status filter")
+    as_of = _parse_as_of(as_of)
+    rows = db.list_invoices(status=status)
+    core = CoreDB(db.db_path())
+    try:
+        timing = {(r["freelancer_id"], r["currency"]): r
+                  for r in agency_summary(core, as_of=as_of)
+                  if r["currency"]}
+    finally:
+        core.close()
+    text = dashboard_invoices_csv(rows, timing)
+    return Response(
+        content=text, media_type="text/csv",
+        headers={"Content-Disposition":
+                 'attachment; filename="invoiceguard-invoices.csv"'})
 
 
 def _parse_as_of(raw: str | None) -> str | None:

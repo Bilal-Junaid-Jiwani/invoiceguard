@@ -187,6 +187,7 @@ def list_invoices(status: str | None = None) -> list[dict]:
         q = """
         SELECT i.id, i.kind, i.amount_cents, i.currency, i.status,
                i.stripe_url, i.due_date, i.sent_at, i.paid_at, i.created_at,
+               i.freelancer_id,
                COALESCE((SELECT SUM(p.amount_cents) FROM payments p
                           WHERE p.invoice_id = i.id), 0) AS paid_cents,
                p.title AS project_title,

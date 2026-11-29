@@ -48,6 +48,7 @@
   {% for s in statuses %}
   <a href="/?status={{ s }}{% if payouts.as_of %}&as_of={{ payouts.as_of }}{% endif %}" class="filter{% if active == s %} active{% endif %}">{{ s|title }} <span class="count">{{ counts[s] }}</span></a>
   {% endfor %}
+  <a href="{{ csv_url }}" class="filter" download>Download CSV</a>
 </nav>
 
 <section class="inv-list">

@@ -288,6 +288,82 @@ LATE_FEES_CSV_COLUMNS = [
     "as_of", "outstanding", "months_billed", "fees", "total_due",
 ]
 
+# The escalation-stage codes the dashboard index prints, mapped to
+# the display labels the page renders (web.db.STAGE_DISPLAY) — the
+# CSV carries what the page shows, not the code.
+_DASHBOARD_STAGE_DISPLAY = {
+    "day1": "Day 1", "day7": "Day 7", "day15": "Day 15",
+}
+
+DASHBOARD_INVOICES_CSV_COLUMNS = [
+    "invoice_id", "client", "project", "kind", "status", "amount",
+    "currency", "paid", "outstanding", "freelancer", "due_date",
+    "days_overdue", "escalation_stage", "payout_status", "payout_date",
+]
+
+
+def dashboard_invoices_csv(rows: list[dict],
+                           timing: dict | None = None) -> str:
+    """The dashboard index as CSV — one row per `list_invoices()` row.
+
+    *rows* are the web dashboard's `list_invoices()` rows (dicts with
+    the client/project/freelancer names, the paid and outstanding
+    cents, the escalation stage code, and the days-overdue count).
+    The columns mirror what the index page prints: the invoice id,
+    client, project, kind, status, amount, currency, paid and
+    outstanding (the page's paid-sub line), the attributed
+    freelancer's name (empty when unassigned, exactly like the page
+    omitting the name), the due date (empty when unset, exactly like
+    the page printing `—`), the days overdue (0 when the invoice is
+    not overdue — the page omits the tag for 0), and the
+    escalation stage label (`Day 1` / `Day 7` / `Day 15`, empty when
+    no dunning stage has fired yet). The money columns are the stored
+    cents as plain decimal strings (see `_units`), like the other CSV
+    exports; the page renders them as money. Rows keep the page's
+    newest-first order.
+
+    Pass the same per-(freelancer, currency) agency-summary timing
+    map the `invoice list` CSV joins onto its rows and each row also
+    carries that freelancer's payout timing: the status (due /
+    overdue / upcoming / settled / no schedule) in ``payout_status``
+    and the date it refers to in ``payout_date`` — the missed run
+    date when overdue, the next payout date when due or upcoming,
+    empty for settled / no schedule. Unassigned invoices and
+    freelancers with no timing entry carry empty cells rather than a
+    misleading status. Without ``timing`` both columns stay empty, so
+    a bare ``dashboard_invoices_csv(rows)`` call is unchanged apart
+    from the two new (empty) columns.
+
+    Free-text cells (client, project, freelancer) are neutralized
+    against CSV formula injection (see `_csv_cell`). An empty list
+    exports a header-only CSV. Read-only.
+    """
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(DASHBOARD_INVOICES_CSV_COLUMNS)
+    for r in rows:
+        status = ""
+        payout_date = ""
+        if timing is not None:
+            t = timing.get((r.get("freelancer_id"), r["currency"]), {})
+            status = t.get("payout_status") or ""
+            if status == "overdue":
+                payout_date = t.get("missed_payout_date") or ""
+            elif status in ("due", "upcoming"):
+                payout_date = t.get("next_payout_date") or ""
+        w.writerow([_csv_cell(v) for v in [
+            r["id"], r["client_name"], r["project_title"], r["kind"],
+            r["status"],
+            _units(r["amount_cents"]), r["currency"],
+            _units(r["paid_cents"]), _units(r["outstanding_cents"]),
+            r.get("freelancer_name") or "",
+            (r["due_date"] or "")[:10],
+            "" if r["days_overdue"] is None else r["days_overdue"],
+            _DASHBOARD_STAGE_DISPLAY.get(r.get("stage") or "", ""),
+            status, payout_date,
+        ]])
+    return buf.getvalue()
+
 
 def late_fees_csv(invoice: dict, summary: dict,
                   as_of: str | date | None = None) -> str:
