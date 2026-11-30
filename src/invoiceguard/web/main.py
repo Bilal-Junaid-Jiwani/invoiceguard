@@ -59,6 +59,7 @@ from ..late_fees import late_fee_summary
 from ..reports import (
     agency_summary,
     dashboard_invoices_csv,
+    invoice_detail_csv,
     payout_schedule_timing,
 )
 
@@ -267,6 +268,49 @@ def invoices_csv(status: str | None = Query(default=None),
                  'attachment; filename="invoiceguard-invoices.csv"'})
 
 
+@app.get("/invoices/{invoice_id}.csv",
+         dependencies=[Depends(require_dashboard_token)])
+def invoice_detail_csv_route(invoice_id: int,
+                             as_of: str | None = Query(default=None)):
+    """The dashboard invoice detail page as a CSV download.
+
+    The one invoice's full record as a spreadsheet through
+    `reports.invoice_detail_csv()`: one row with the same facts the
+    detail page prints — client and email, project, kind, status,
+    paid-late flag, amount, paid and outstanding, freelancer, due
+    date, days overdue, escalation stage, sent and paid-in-full
+    dates, contract acknowledgment, deposit, late-fee rate and grace,
+    accrued fees, total with fees, project value — plus the
+    attributed freelancer's payout timing in trailing
+    `payout_status` / `payout_date` columns, taken from the same
+    `agency summary` rows the page's Freelancer row uses, projected
+    with `?as_of=` (default: today). Token-gated exactly like the
+    detail page itself. An unknown invoice is a 404 and an invalid
+    as-of a 400, matching the page. Read-only.
+
+    Defined before the `/invoices/{invoice_id}` HTML route: the
+    `.csv` suffix is part of this route's path, so it must win the
+    match before the int-converted detail route sees `5.csv`.
+    """
+    inv = db.get_invoice(invoice_id)
+    if inv is None:
+        raise HTTPException(status_code=404, detail="invoice not found")
+    as_of = _parse_as_of(as_of)
+    core = CoreDB(db.db_path())
+    try:
+        timing = {(r["freelancer_id"], r["currency"]): r
+                  for r in agency_summary(core, as_of=as_of)
+                  if r["currency"]}
+    finally:
+        core.close()
+    text = invoice_detail_csv(inv, late_fee_summary(inv), timing)
+    return Response(
+        content=text, media_type="text/csv",
+        headers={"Content-Disposition":
+                 'attachment; filename="invoiceguard-invoice-'
+                 f'{invoice_id}.csv"'})
+
+
 def _parse_as_of(raw: str | None) -> str | None:
     """Validate the dashboard's `?as_of=YYYY-MM-DD` projection date.
 
@@ -377,8 +421,19 @@ def invoice_detail(request: Request, invoice_id: int,
         late=late_fee_summary(inv),
         timeline=db.build_timeline(inv, events, invoice_payments),
         payout_timing=_invoice_payout_timing(inv, as_of),
+        detail_csv_url=_detail_csv_url(invoice_id, as_of),
     )
     return templates.TemplateResponse(request, "detail.html", ctx)
+
+
+def _detail_csv_url(invoice_id: int, as_of: str | None) -> str:
+    """The /invoices/{id}.csv link for the detail page's Download CSV link.
+
+    Carries the same as-of projection the page is showing, so the
+    downloaded spreadsheet is the record on screen.
+    """
+    return (f"/invoices/{invoice_id}.csv"
+            + (f"?as_of={as_of}" if as_of else ""))
 
 
 def _invoice_payout_timing(inv: dict,

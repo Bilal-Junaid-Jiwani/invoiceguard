@@ -365,6 +365,122 @@ def dashboard_invoices_csv(rows: list[dict],
     return buf.getvalue()
 
 
+INVOICE_DETAIL_CSV_COLUMNS = [
+    "invoice_id", "client", "client_email", "project", "kind", "status",
+    "paid_late", "amount", "currency", "paid", "outstanding",
+    "freelancer", "due_date", "days_overdue", "escalation_stage",
+    "sent_date", "paid_in_full_date", "contract_ack", "ack_date",
+    "deposit_pct", "late_fee_rate_pct", "late_fee_grace_days",
+    "accrued_fees", "accrual_months", "accrual_start", "total_with_fees",
+    "project_value", "project_currency",
+    "payout_status", "payout_date",
+]
+
+
+def invoice_detail_csv(invoice: dict, late: dict | None = None,
+                       timing: dict | None = None) -> str:
+    """The dashboard invoice detail page as CSV — one row for the invoice.
+
+    *invoice* is the web dashboard's `get_invoice()` dict and *late*
+    the `late_fee_summary()` dict for it (the same two dicts the
+    detail page prints). The columns mirror what the page prints: the
+    invoice id, client and client email, project, kind, status, the
+    paid-late flag (`late` when the invoice was paid after its due
+    date, empty otherwise — exactly like the chip's `· late`), amount,
+    currency, paid and outstanding, the attributed freelancer's name
+    (empty when unassigned, exactly like the page omitting the row),
+    the due date (empty when unset, exactly like the page printing
+    `—`), the days overdue (empty when the invoice is not overdue —
+    the page omits the tag for 0), and the escalation stage label
+    (`Day 1` / `Day 7` / `Day 15`, empty when no dunning stage has
+    fired yet); then the detail-only facts the index CSV does not
+    carry — the sent date, the paid-in-full date, the contract
+    acknowledgment (`ack` / `no-ack`, the same convention the project
+    list CSV uses) with its date, the deposit percent, the late-fee
+    rate and grace days, the accrued fees with the months billed and
+    the accrual start, the total with fees, and the project value
+    with its currency. The money columns are the stored cents as
+    plain decimal strings (see `_units`), like the other CSV exports;
+    the page renders them as money. Dates are the first ten
+    characters of the stored timestamps, exactly like the page.
+
+    Pass the same per-(freelancer, currency) agency-summary timing
+    map the `invoice list` CSV joins onto its rows and the row also
+    carries that freelancer's payout timing: the status (due /
+    overdue / upcoming / settled / no schedule) in ``payout_status``
+    and the date it refers to in ``payout_date`` — the missed run
+    date when overdue, the next payout date when due or upcoming,
+    empty for settled / no schedule. Unassigned invoices and
+    freelancers with no timing entry carry empty cells rather than a
+    misleading status. Without ``timing`` both columns stay empty, so
+    a bare ``invoice_detail_csv(invoice, late)`` call is unchanged
+    apart from the two new (empty) columns. Without ``late`` the fee
+    cells are zero/empty and the total with fees is the outstanding
+    balance, so a bare call needs no accrual lookup.
+
+    Free-text cells (client, client email, project title, freelancer
+    name) are neutralized against CSV formula injection (see
+    `_csv_cell`). Read-only.
+    """
+    status = ""
+    payout_date = ""
+    if timing is not None:
+        t = timing.get((invoice.get("freelancer_id"),
+                        invoice["currency"]), {})
+        status = t.get("payout_status") or ""
+        if status == "overdue":
+            payout_date = t.get("missed_payout_date") or ""
+        elif status in ("due", "upcoming"):
+            payout_date = t.get("next_payout_date") or ""
+    if late is not None:
+        rate = late.get("rate_pct", invoice.get("late_fee_pct"))
+        fees_cents = late.get("fees_cents", 0)
+        months = late.get("months", 0)
+        accrual_start = late.get("accrual_start") or ""
+        total_cents = late.get("total_cents")
+    else:
+        rate = invoice.get("late_fee_pct")
+        fees_cents = 0
+        months = 0
+        accrual_start = ""
+        total_cents = None
+    if total_cents is None:
+        total_cents = invoice.get("outstanding_cents", 0)
+    project_value = invoice.get("project_amount_cents")
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(INVOICE_DETAIL_CSV_COLUMNS)
+    w.writerow([_csv_cell(v) for v in [
+        invoice.get("id"), invoice.get("client_name"),
+        invoice.get("client_email") or "", invoice.get("project_title"),
+        invoice.get("kind"), invoice.get("status"),
+        "late" if invoice.get("paid_late") else "",
+        _units(invoice.get("amount_cents", 0)), invoice.get("currency"),
+        _units(invoice.get("paid_cents", 0)),
+        _units(invoice.get("outstanding_cents", 0)),
+        invoice.get("freelancer_name") or "",
+        (invoice.get("due_date") or "")[:10],
+        "" if invoice.get("days_overdue") is None
+        else invoice.get("days_overdue"),
+        _DASHBOARD_STAGE_DISPLAY.get(invoice.get("stage") or "", ""),
+        (invoice.get("sent_at") or "")[:10],
+        (invoice.get("paid_at") or "")[:10],
+        "ack" if invoice.get("contract_ack") else "no-ack",
+        (invoice.get("contract_ack_at") or "")[:10],
+        "" if invoice.get("deposit_pct") is None
+        else str(invoice.get("deposit_pct")),
+        "" if rate is None else str(rate),
+        "" if invoice.get("late_fee_grace_days") is None
+        else str(int(invoice.get("late_fee_grace_days"))),
+        _units(fees_cents), months, accrual_start,
+        _units(total_cents),
+        "" if project_value is None else _units(project_value),
+        invoice.get("project_currency") or "",
+        status, payout_date,
+    ]])
+    return buf.getvalue()
+
+
 def late_fees_csv(invoice: dict, summary: dict,
                   as_of: str | date | None = None) -> str:
     """The late-fee accrual view as CSV — one row for the invoice.

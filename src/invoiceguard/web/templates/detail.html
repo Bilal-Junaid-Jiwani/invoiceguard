@@ -8,6 +8,7 @@
     <div class="card-head">
       <h1>Invoice #{{ invoice.id }}</h1>
       <span class="chip chip-{{ invoice.status }}">{{ invoice.status }}{% if invoice.paid_late %} · late{% endif %}</span>
+      <a href="{{ detail_csv_url }}" class="filter" download>Download CSV</a>
     </div>
     <dl class="facts">
       <div><dt>Client</dt><dd>{{ invoice.client_name }}{% if invoice.client_email %} <span class="muted">{{ invoice.client_email }}</span>{% endif %}</dd></div>
