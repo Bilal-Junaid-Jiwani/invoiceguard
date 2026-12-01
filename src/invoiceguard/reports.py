@@ -481,6 +481,72 @@ def invoice_detail_csv(invoice: dict, late: dict | None = None,
     return buf.getvalue()
 
 
+INVOICE_TIMELINE_CSV_COLUMNS = [
+    "invoice_id", "date", "event", "amount", "currency", "method",
+    "stage",
+]
+
+_TIMELINE_EVENT_NAMES = {
+    "contract_ack": "Contract acknowledged",
+    "sent": "Invoice sent",
+    "payment": "Payment received",
+    "dunning": "Escalation",
+    "paid": "Paid",
+}
+
+
+def invoice_timeline_csv(invoice: dict, timeline: list[dict]) -> str:
+    """The dashboard invoice detail page's timeline as CSV — one row
+    per timeline event, in the same chronological order the page
+    prints them.
+
+    *invoice* is the web dashboard's `get_invoice()` dict and
+    *timeline* the `web.db.build_timeline()` list for it (the same
+    two inputs the detail page prints). The columns mirror what the
+    page prints: the invoice id (on every row, so the file stands
+    alone), the date (the first ten characters of the stored
+    timestamp, exactly like the page), and the event — the page's
+    label with the money, method, and stage split out into their own
+    columns, so the money stays machine-usable: the payment amount
+    as a plain decimal string (see `_units`) in ``amount`` with the
+    invoice's currency in ``currency``, the payment ``method`` (empty
+    when the payment was manual, exactly like the page omitting
+    ``(manual)``), and the escalation ``stage`` label (`Day 1` /
+    `Day 7` / `Day 15`) on dunning rows. Other rows carry empty
+    amount / currency / method / stage cells rather than a misleading
+    value. An invoice with no events yet (still a draft) exports a
+    header-only CSV.
+
+    Free-text cells (the payment method) are neutralized against CSV
+    formula injection (see `_csv_cell`). Read-only.
+    """
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(INVOICE_TIMELINE_CSV_COLUMNS)
+    for t in timeline:
+        kind = t.get("kind") or ""
+        amount = ""
+        currency = ""
+        method = ""
+        stage = ""
+        if kind == "payment":
+            amount = _units(t.get("amount_cents", 0))
+            currency = invoice.get("currency") or ""
+            method = t.get("method") or ""
+            if method == "manual":
+                method = ""
+        elif kind == "dunning":
+            stage = (t.get("stage_label")
+                     or _DASHBOARD_STAGE_DISPLAY.get(t.get("stage") or "",
+                                                      t.get("stage") or ""))
+        event = _TIMELINE_EVENT_NAMES.get(kind) or t.get("label") or ""
+        w.writerow([_csv_cell(v) for v in [
+            invoice.get("id"), (t.get("at") or "")[:10], event,
+            amount, currency, method, stage,
+        ]])
+    return buf.getvalue()
+
+
 def late_fees_csv(invoice: dict, summary: dict,
                   as_of: str | date | None = None) -> str:
     """The late-fee accrual view as CSV — one row for the invoice.

@@ -331,28 +331,44 @@ def payments(invoice_id: int) -> list[dict]:
 def build_timeline(inv: dict, events: list[dict],
                    payments: list[dict] | tuple = ()) -> list[dict]:
     """Chronological timeline: contract ack → sent → payments → dunning
-    stages → paid."""
+    stages → paid.
+
+    Each event carries the ``label`` / ``at`` the detail page prints,
+    plus the structured facts the timeline CSV export needs: ``kind``
+    (``contract_ack`` / ``sent`` / ``payment`` / ``dunning`` /
+    ``paid``), the payment ``amount_cents`` and ``method`` on payment
+    rows, and the dunning ``stage`` (raw code, e.g. ``day7``) with
+    its ``stage_label`` (``Day 7``) on escalation rows. The page
+    ignores the extra keys.
+    """
     tl: list[dict] = []
     if inv.get("contract_ack") and inv.get("contract_ack_at"):
-        tl.append({"label": "Contract acknowledged", "at": inv["contract_ack_at"]})
+        tl.append({"label": "Contract acknowledged",
+                   "at": inv["contract_ack_at"], "kind": "contract_ack"})
     if inv.get("sent_at"):
-        tl.append({"label": "Invoice sent", "at": inv["sent_at"]})
+        tl.append({"label": "Invoice sent", "at": inv["sent_at"],
+                   "kind": "sent"})
     for p in payments:
         label = (
             f"Payment received — {format_money(p['amount_cents'], inv.get('currency', 'USD'))}"
         )
         if p.get("method") and p["method"] != "manual":
             label += f" ({p['method']})"
-        tl.append({"label": label, "at": p["paid_at"]})
+        tl.append({"label": label, "at": p["paid_at"], "kind": "payment",
+                   "amount_cents": p["amount_cents"],
+                   "method": p.get("method") or ""})
     for e in events:
         tl.append(
             {
                 "label": f"Escalation — {STAGE_DISPLAY.get(e['stage'], e['stage'])} notice",
                 "at": e["sent_at"],
+                "kind": "dunning",
+                "stage": e["stage"],
+                "stage_label": STAGE_DISPLAY.get(e["stage"], e["stage"]),
             }
         )
     if inv.get("paid_at"):
-        tl.append({"label": "Paid", "at": inv["paid_at"]})
+        tl.append({"label": "Paid", "at": inv["paid_at"], "kind": "paid"})
     tl.sort(key=lambda e: e["at"] or "")
     return tl
 
