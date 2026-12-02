@@ -6,6 +6,19 @@ description: InvoiceGuard release history — newest first, no fluff.
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.49.0] - 2026-12-02
+
+Agency-mode slice #43: CSV export for the invoice detail page's payments ledger. Slices #32–#42 put CSV exports on every CLI list view, every agency view, and the dashboard index, invoice detail record, and timeline — but the detail page's payments ledger itself, the one table that shows every recorded payment with its date, amount, method, and note, was still HTML-only: the payments had to be retyped from the page. This slice adds `GET /invoices/{id}/payments.csv` — one row per recorded payment in the same oldest-first order the page prints them, as a spreadsheet through one shared library call. With this, every table on the detail page is now a spreadsheet, and the whole dashboard — index, detail record, timeline, and payments ledger — is one.
+
+### Added
+- **`GET /invoices/{id}/payments.csv`** — one CSV row per recorded payment, in the same oldest-first order the detail page's Payments ledger prints them, with the invoice id on every row so the file stands alone, the date (the first ten characters of the stored timestamp, exactly like the page), the payment amount as a plain decimal string with the invoice's currency, the payment method, and the note (empty when unset, exactly like the other CSV exports; the page prints an em dash there). An invoice with no payments recorded yet exports a header-only CSV. An unknown invoice is a 404, matching the page. The route is token-gated exactly like the detail page. A **Download CSV** link on the detail page's Payments card opens it. `reports.invoice_payments_csv(invoice, payments)` is the library call — it takes the same `web.db.get_invoice()` dict and `web.db.payments()` list the page prints. Pinned by a new test file `tests/test_invoice_payments_csv.py` (header + columns matching the ledger, multi-payment rows in page order incl. bank partial → manual partial with a note → Stripe remainder, note cell empty when unset, empty-ledger header-only export, unknown-invoice 404, CSV formula-injection neutralization, dashboard token auth incl. `?token=<token>` + cookie flow, Download CSV link on the detail page, bare library call with a hand-built payments list). Docs: README dashboard row + roadmap + test count, docs/src/dashboard.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt.
+
+### Fixed
+- **Dashboard CSV tests froze "0 days overdue".** The dashboard-index and invoice-detail CSV tests hardcoded `0` days overdue for an invoice due 2026-12-01 — true on 2026-12-01, wrong from 2026-12-02, when the invoice is 1 day overdue. Both now compute the expectation through the same `web.db.days_overdue()` helper the page uses, so they stay green past the due date.
+
+### Honest scope (0.49.0)
+- A download, not a workflow: the export reports the invoice's recorded payments as they stand, not a settlement. Recording a payment is still `invoice record-payment` / `invoice mark-paid`, and recording a payout is still `payout settle` / `payout settle-due` / `payout settle-overdue`. Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.48.0] - 2026-12-01
 
 Agency-mode slice #42: CSV export for the invoice detail page's timeline. Slices #32–#41 put CSV exports on every CLI list view, every agency view, and the dashboard index and invoice detail record — but the detail page's timeline itself, the one chronological record of the invoice's life (contract acknowledgment, sent, payments, dunning stages, paid), was still HTML-only: the events had to be retyped from the page. This slice adds `GET /invoices/{id}/timeline.csv` — one row per timeline event, in the same order the page prints them, as a spreadsheet through one shared library call. With this, every view on the detail page is now a spreadsheet, and the whole dashboard — index, detail record, and timeline — is one.

@@ -547,6 +547,44 @@ def invoice_timeline_csv(invoice: dict, timeline: list[dict]) -> str:
     return buf.getvalue()
 
 
+INVOICE_PAYMENTS_CSV_COLUMNS = [
+    "invoice_id", "date", "amount", "currency", "method", "note",
+]
+
+
+def invoice_payments_csv(invoice: dict, payments: list[dict]) -> str:
+    """The dashboard invoice detail page's payments ledger as CSV —
+    one row per recorded payment, in the same oldest-first order the
+    page prints them.
+
+    *invoice* is the web dashboard's `get_invoice()` dict and
+    *payments* the `web.db.payments()` list for it (the same two
+    inputs the detail page prints). The columns mirror what the
+    ledger prints: the invoice id (on every row, so the file stands
+    alone), the date (the first ten characters of the stored
+    timestamp, exactly like the page), the payment amount as a plain
+    decimal string (see `_units`) with the invoice's currency, the
+    payment method, and the note — empty when unset, exactly like
+    the other CSV exports (the page prints an em dash there).
+    An invoice with no payments recorded yet exports a header-only
+    CSV.
+
+    Free-text cells (the payment method and note) are neutralized
+    against CSV formula injection (see `_csv_cell`). Read-only.
+    """
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(INVOICE_PAYMENTS_CSV_COLUMNS)
+    for p in payments:
+        w.writerow([_csv_cell(v) for v in [
+            invoice.get("id"), (p.get("paid_at") or "")[:10],
+            _units(p.get("amount_cents", 0)),
+            invoice.get("currency") or "",
+            p.get("method") or "", p.get("note") or "",
+        ]])
+    return buf.getvalue()
+
+
 def late_fees_csv(invoice: dict, summary: dict,
                   as_of: str | date | None = None) -> str:
     """The late-fee accrual view as CSV — one row for the invoice.

@@ -111,7 +111,10 @@ def test_csv_header_and_columns_match_detail(tc, db, sample_project):
     assert row[10] == "100.00"         # outstanding
     assert row[11] == "Ali R."
     assert row[12] == "2026-12-01"
-    assert row[13] == "0"              # not overdue: 0 days
+    # Days overdue is as of today — computed through the same helper
+    # the page uses, so the test stays green past the due date
+    # instead of freezing yesterday's "0".
+    assert row[13] == str(days_overdue("2026-12-01", "partially-paid"))
     assert row[14] == ""               # no dunning stage yet
     # Detail-only facts the index CSV does not carry.
     assert row[15] == ""               # never sent

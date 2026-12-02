@@ -63,6 +63,7 @@ from ..reports import (
     agency_summary,
     dashboard_invoices_csv,
     invoice_detail_csv,
+    invoice_payments_csv,
     invoice_timeline_csv,
     payout_schedule_timing,
 )
@@ -344,6 +345,30 @@ def invoice_timeline_csv_route(invoice_id: int):
                  f'{invoice_id}-timeline.csv"'})
 
 
+@app.get("/invoices/{invoice_id}/payments.csv",
+         dependencies=[Depends(require_dashboard_token)])
+def invoice_payments_csv_route(invoice_id: int):
+    """The dashboard invoice detail page's payments ledger as a CSV
+    download.
+
+    The same oldest-first ledger the detail page prints — every
+    recorded payment with its date, amount, method, and note — as a
+    spreadsheet through `reports.invoice_payments_csv()`. Token-gated
+    exactly like the detail page itself. An unknown invoice is a 404.
+    An invoice with no payments recorded yet exports a header-only
+    CSV. Read-only.
+    """
+    inv = db.get_invoice(invoice_id)
+    if inv is None:
+        raise HTTPException(status_code=404, detail="invoice not found")
+    text = invoice_payments_csv(inv, db.payments(invoice_id))
+    return Response(
+        content=text, media_type="text/csv",
+        headers={"Content-Disposition":
+                 'attachment; filename="invoiceguard-invoice-'
+                 f'{invoice_id}-payments.csv"'})
+
+
 def _parse_as_of(raw: str | None) -> str | None:
     """Validate the dashboard's `?as_of=YYYY-MM-DD` projection date.
 
@@ -456,6 +481,7 @@ def invoice_detail(request: Request, invoice_id: int,
         payout_timing=_invoice_payout_timing(inv, as_of),
         detail_csv_url=_detail_csv_url(invoice_id, as_of),
         timeline_csv_url=f"/invoices/{invoice_id}/timeline.csv",
+        payments_csv_url=f"/invoices/{invoice_id}/payments.csv",
     )
     return templates.TemplateResponse(request, "detail.html", ctx)
 

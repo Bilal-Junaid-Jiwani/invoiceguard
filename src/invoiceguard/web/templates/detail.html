@@ -48,7 +48,7 @@
 </div>
 
 <section class="card payments-card">
-  <div class="card-head"><h2>Payments</h2></div>
+  <div class="card-head"><h2>Payments</h2><a href="{{ payments_csv_url }}" class="filter" download>Download CSV</a></div>
   {% if payments %}
   <table class="ledger">
     <thead><tr><th>Date</th><th class="num">Amount</th><th>Method</th><th>Note</th></tr></thead>

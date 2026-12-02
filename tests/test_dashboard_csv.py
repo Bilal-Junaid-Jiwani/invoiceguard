@@ -95,7 +95,10 @@ def test_csv_header_and_columns_match_index(tc, db, sample_project):
     assert row[8] == "100.00"   # outstanding
     assert row[9] == "Ali R."
     assert row[10] == "2026-12-01"
-    assert row[11] == "0"        # not overdue: 0 days (page omits tag)
+    # Days overdue is as of today, not the ?as_of= projection — computed
+    # through the same helper the page uses, so the test stays green
+    # past the due date instead of freezing yesterday's "0".
+    assert row[11] == str(days_overdue("2026-12-01", "partially-paid"))
     assert row[12] == ""        # no dunning stage yet
     assert row[13] == "due"     # pay day as of the projection
     assert row[14] == "2026-10-28"
