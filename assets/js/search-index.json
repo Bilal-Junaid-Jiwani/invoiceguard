@@ -357,11 +357,27 @@
   "description": "InvoiceGuard release history — newest first, no fluff.",
   "headings": [
    {
+    "id": "0490---2026-12-02",
+    "text": "[0.49.0] - 2026-12-02"
+   },
+   {
+    "id": "added",
+    "text": "Added"
+   },
+   {
+    "id": "fixed",
+    "text": "Fixed"
+   },
+   {
+    "id": "honest-scope-0490",
+    "text": "Honest scope (0.49.0)"
+   },
+   {
     "id": "0480---2026-12-01",
     "text": "[0.48.0] - 2026-12-01"
    },
    {
-    "id": "added",
+    "id": "added-2",
     "text": "Added"
    },
    {
@@ -373,7 +389,7 @@
     "text": "[0.47.0] - 2026-11-30"
    },
    {
-    "id": "added-2",
+    "id": "added-3",
     "text": "Added"
    },
    {
@@ -385,7 +401,7 @@
     "text": "[0.46.0] - 2026-11-29"
    },
    {
-    "id": "added-3",
+    "id": "added-4",
     "text": "Added"
    },
    {
@@ -397,7 +413,7 @@
     "text": "[0.45.0] - 2026-11-28"
    },
    {
-    "id": "added-4",
+    "id": "added-5",
     "text": "Added"
    },
    {
@@ -409,7 +425,7 @@
     "text": "[0.44.0] - 2026-11-27"
    },
    {
-    "id": "added-5",
+    "id": "added-6",
     "text": "Added"
    },
    {
@@ -421,7 +437,7 @@
     "text": "[0.43.0] - 2026-11-26"
    },
    {
-    "id": "added-6",
+    "id": "added-7",
     "text": "Added"
    },
    {
@@ -433,7 +449,7 @@
     "text": "[0.42.0] - 2026-11-25"
    },
    {
-    "id": "added-7",
+    "id": "added-8",
     "text": "Added"
    },
    {
@@ -445,7 +461,7 @@
     "text": "[0.41.1] - 2026-11-24"
    },
    {
-    "id": "added-8",
+    "id": "added-9",
     "text": "Added"
    },
    {
@@ -457,11 +473,11 @@
     "text": "[0.41.0] - 2026-11-23"
    },
    {
-    "id": "fixed",
+    "id": "fixed-2",
     "text": "Fixed"
    },
    {
-    "id": "added-9",
+    "id": "added-10",
     "text": "Added"
    },
    {
@@ -473,7 +489,7 @@
     "text": "[0.40.0] - 2026-11-23"
    },
    {
-    "id": "added-10",
+    "id": "added-11",
     "text": "Added"
    },
    {
@@ -485,7 +501,7 @@
     "text": "[0.39.0] - 2026-11-22"
    },
    {
-    "id": "added-11",
+    "id": "added-12",
     "text": "Added"
    },
    {
@@ -497,7 +513,7 @@
     "text": "[0.38.0] - 2026-11-21"
    },
    {
-    "id": "added-12",
+    "id": "added-13",
     "text": "Added"
    },
    {
@@ -509,11 +525,11 @@
     "text": "[0.37.0] - 2026-11-20"
    },
    {
-    "id": "added-13",
+    "id": "added-14",
     "text": "Added"
    },
    {
-    "id": "fixed-2",
+    "id": "fixed-3",
     "text": "Fixed"
    },
    {
@@ -525,7 +541,7 @@
     "text": "[0.36.0] - 2026-11-19"
    },
    {
-    "id": "added-14",
+    "id": "added-15",
     "text": "Added"
    },
    {
@@ -537,7 +553,7 @@
     "text": "[0.35.0] - 2026-11-18"
    },
    {
-    "id": "added-15",
+    "id": "added-16",
     "text": "Added"
    },
    {
@@ -549,7 +565,7 @@
     "text": "[0.34.0] - 2026-11-17"
    },
    {
-    "id": "added-16",
+    "id": "added-17",
     "text": "Added"
    },
    {
@@ -561,7 +577,7 @@
     "text": "[0.33.0] - 2026-11-16"
    },
    {
-    "id": "added-17",
+    "id": "added-18",
     "text": "Added"
    },
    {
@@ -573,7 +589,7 @@
     "text": "[0.32.0] - 2026-11-15"
    },
    {
-    "id": "added-18",
+    "id": "added-19",
     "text": "Added"
    },
    {
@@ -585,7 +601,7 @@
     "text": "[0.31.0] - 2026-11-14"
    },
    {
-    "id": "added-19",
+    "id": "added-20",
     "text": "Added"
    },
    {
@@ -597,7 +613,7 @@
     "text": "[0.30.0] - 2026-11-13"
    },
    {
-    "id": "added-20",
+    "id": "added-21",
     "text": "Added"
    },
    {
@@ -609,7 +625,7 @@
     "text": "[0.29.0] - 2026-11-12"
    },
    {
-    "id": "added-21",
+    "id": "added-22",
     "text": "Added"
    },
    {
@@ -621,7 +637,7 @@
     "text": "[0.28.0] - 2026-11-11"
    },
    {
-    "id": "added-22",
+    "id": "added-23",
     "text": "Added"
    },
    {
@@ -633,7 +649,7 @@
     "text": "[0.27.0] - 2026-11-10"
    },
    {
-    "id": "added-23",
+    "id": "added-24",
     "text": "Added"
    },
    {
@@ -645,7 +661,7 @@
     "text": "[0.26.0] - 2026-11-09"
    },
    {
-    "id": "added-24",
+    "id": "added-25",
     "text": "Added"
    },
    {
@@ -657,7 +673,7 @@
     "text": "[0.25.1] - 2026-11-08"
    },
    {
-    "id": "fixed-3",
+    "id": "fixed-4",
     "text": "Fixed"
    },
    {
@@ -665,7 +681,7 @@
     "text": "[0.25.0] - 2026-11-07"
    },
    {
-    "id": "added-25",
+    "id": "added-26",
     "text": "Added"
    },
    {
@@ -677,7 +693,7 @@
     "text": "[0.24.0] - 2026-11-06"
    },
    {
-    "id": "added-26",
+    "id": "added-27",
     "text": "Added"
    },
    {
@@ -689,7 +705,7 @@
     "text": "[0.23.0] - 2026-11-05"
    },
    {
-    "id": "added-27",
+    "id": "added-28",
     "text": "Added"
    },
    {
@@ -701,7 +717,7 @@
     "text": "[0.22.0] - 2026-11-04"
    },
    {
-    "id": "added-28",
+    "id": "added-29",
     "text": "Added"
    },
    {
@@ -713,7 +729,7 @@
     "text": "[0.21.0] - 2026-11-03"
    },
    {
-    "id": "added-29",
+    "id": "added-30",
     "text": "Added"
    },
    {
@@ -725,7 +741,7 @@
     "text": "[0.20.0] - 2026-11-02"
    },
    {
-    "id": "added-30",
+    "id": "added-31",
     "text": "Added"
    },
    {
@@ -737,7 +753,7 @@
     "text": "[0.19.0] - 2026-11-01"
    },
    {
-    "id": "added-31",
+    "id": "added-32",
     "text": "Added"
    },
    {
@@ -749,7 +765,7 @@
     "text": "[0.18.0] - 2026-10-31"
    },
    {
-    "id": "added-32",
+    "id": "added-33",
     "text": "Added"
    },
    {
@@ -761,7 +777,7 @@
     "text": "[0.17.0] - 2026-10-30"
    },
    {
-    "id": "added-33",
+    "id": "added-34",
     "text": "Added"
    },
    {
@@ -773,7 +789,7 @@
     "text": "[0.16.0] - 2026-10-29"
    },
    {
-    "id": "added-34",
+    "id": "added-35",
     "text": "Added"
    },
    {
@@ -785,7 +801,7 @@
     "text": "[0.15.0] - 2026-10-28"
    },
    {
-    "id": "added-35",
+    "id": "added-36",
     "text": "Added"
    },
    {
@@ -797,7 +813,7 @@
     "text": "[0.14.0] - 2026-10-27"
    },
    {
-    "id": "added-36",
+    "id": "added-37",
     "text": "Added"
    },
    {
@@ -809,7 +825,7 @@
     "text": "[0.13.0] - 2026-10-26"
    },
    {
-    "id": "added-37",
+    "id": "added-38",
     "text": "Added"
    },
    {
@@ -821,7 +837,7 @@
     "text": "[0.12.0] - 2026-10-25"
    },
    {
-    "id": "added-38",
+    "id": "added-39",
     "text": "Added"
    },
    {
@@ -833,7 +849,7 @@
     "text": "[0.11.0] - 2026-10-24"
    },
    {
-    "id": "added-39",
+    "id": "added-40",
     "text": "Added"
    },
    {
@@ -845,7 +861,7 @@
     "text": "[0.10.0] - 2026-10-23"
    },
    {
-    "id": "added-40",
+    "id": "added-41",
     "text": "Added"
    },
    {
@@ -857,7 +873,7 @@
     "text": "[0.9.0] - 2026-10-22"
    },
    {
-    "id": "added-41",
+    "id": "added-42",
     "text": "Added"
    },
    {
@@ -869,11 +885,11 @@
     "text": "[0.8.4] - 2026-10-22"
    },
    {
-    "id": "fixed-4",
+    "id": "fixed-5",
     "text": "Fixed"
    },
    {
-    "id": "added-42",
+    "id": "added-43",
     "text": "Added"
    },
    {
@@ -889,7 +905,7 @@
     "text": "[0.8.3] - 2026-10-21"
    },
    {
-    "id": "fixed-5",
+    "id": "fixed-6",
     "text": "Fixed"
    },
    {
@@ -901,7 +917,7 @@
     "text": "[0.8.2] - 2026-10-20"
    },
    {
-    "id": "fixed-6",
+    "id": "fixed-7",
     "text": "Fixed"
    },
    {
@@ -913,7 +929,7 @@
     "text": "[0.8.1] - 2026-10-17"
    },
    {
-    "id": "fixed-7",
+    "id": "fixed-8",
     "text": "Fixed"
    },
    {
@@ -925,7 +941,7 @@
     "text": "[0.8.0] - 2026-10-16"
    },
    {
-    "id": "added-43",
+    "id": "added-44",
     "text": "Added"
    },
    {
@@ -937,7 +953,7 @@
     "text": "[0.7.1] - 2026-10-15"
    },
    {
-    "id": "fixed-8",
+    "id": "fixed-9",
     "text": "Fixed"
    },
    {
@@ -945,7 +961,7 @@
     "text": "[0.7.0] - 2026-10-14"
    },
    {
-    "id": "added-44",
+    "id": "added-45",
     "text": "Added"
    },
    {
@@ -957,7 +973,7 @@
     "text": "[0.6.5] - 2026-10-13"
    },
    {
-    "id": "fixed-9",
+    "id": "fixed-10",
     "text": "Fixed"
    },
    {
@@ -969,7 +985,7 @@
     "text": "[0.6.4] - 2026-10-12"
    },
    {
-    "id": "fixed-10",
+    "id": "fixed-11",
     "text": "Fixed"
    },
    {
@@ -981,11 +997,11 @@
     "text": "[0.6.3] - 2026-10-11"
    },
    {
-    "id": "fixed-11",
+    "id": "fixed-12",
     "text": "Fixed"
    },
    {
-    "id": "added-45",
+    "id": "added-46",
     "text": "Added"
    },
    {
@@ -997,7 +1013,7 @@
     "text": "[0.6.2] - 2026-10-10"
    },
    {
-    "id": "fixed-12",
+    "id": "fixed-13",
     "text": "Fixed"
    },
    {
@@ -1009,7 +1025,7 @@
     "text": "[0.6.1] - 2026-10-09"
    },
    {
-    "id": "fixed-13",
+    "id": "fixed-14",
     "text": "Fixed"
    },
    {
@@ -1021,7 +1037,7 @@
     "text": "[0.6.0] - 2026-10-08"
    },
    {
-    "id": "added-46",
+    "id": "added-47",
     "text": "Added"
    },
    {
@@ -1033,7 +1049,7 @@
     "text": "[0.5.0] - 2026-10-07"
    },
    {
-    "id": "added-47",
+    "id": "added-48",
     "text": "Added"
    },
    {
@@ -1045,7 +1061,7 @@
     "text": "[0.4.0] - 2026-10-06"
    },
    {
-    "id": "added-48",
+    "id": "added-49",
     "text": "Added"
    },
    {
@@ -1057,7 +1073,7 @@
     "text": "[0.3.0] - 2026-10-05"
    },
    {
-    "id": "added-49",
+    "id": "added-50",
     "text": "Added"
    },
    {
@@ -1073,7 +1089,7 @@
     "text": "[0.2.0] - 2026-10-04"
    },
    {
-    "id": "added-50",
+    "id": "added-51",
     "text": "Added"
    },
    {
@@ -1085,11 +1101,11 @@
     "text": "[0.1.0] - 2026-10-02"
    },
    {
-    "id": "added-51",
+    "id": "added-52",
     "text": "Added"
    },
    {
-    "id": "fixed-14",
+    "id": "fixed-15",
     "text": "Fixed"
    },
    {
@@ -1097,7 +1113,7 @@
     "text": "Honest scope (v1)"
    }
   ],
-  "text": "Every release, newest first. InvoiceGuard follows semver. [0.48.0] - 2026-12-01 Agency-mode slice #42: CSV export for the invoice detail page's timeline. Slices #32–#41 put CSV exports on every CLI list view, every agency view, and the dashboard index and invoice detail record — but the detail page's timeline itself, the one chronological record of the invoice's life (contract acknowledgment, sent, payments, dunning stages, paid), was still HTML-only: the events had to be retyped from the page. This slice adds GET /invoices/{id}/timeline.csv — one row per timeline event, in the same order the page prints them, as a spreadsheet through one shared library call. With this, every view on the detail page is now a spreadsheet, and the whole dashboard — index, detail record, and timeline — is one. Added GET /invoices/{id}/timeline.csv — one CSV row per timeline event, in the same chronological order the detail page prints them, with the invoice id on every row so the file stands alone, the date (the first ten characters of the stored timestamp, exactly like the page), and the event — the page's label with the money, method, and stage split into their own columns: the payment amount as a plain decimal string with the invoice's currency, the payment method (empty when the payment was manual, exactly like the page omitting (manual) ), and the escalation stage label ( Day 1 / Day 7 / Day 15 ) on dunning rows. An invoice with no events yet (still a draft) exports a header-only CSV. An unknown invoice is a 404, matching the page. The route is token-gated exactly like the detail page. A Download CSV link on the detail page's Timeline card opens it. reports.invoice_timeline_csv(invoice, timeline) is the library call — it takes the same web.db.get_invoice() dict and web.db.build_timeline() list the page prints; build_timeline() now also carries the structured facts the export needs ( kind , payment amount_cents / method , dunning stage / stage_label ) alongside the label / at the page prints. Pinned by a new test file tests/test_invoice_timeline_csv.py (header + columns matching the page, full timeline in page order incl. ack → sent → bank payment → Day 1 → Day 7 → manual payment → paid, manual-payment method cell empty, empty-timeline header-only export, unknown-invoice 404, CSV formula-injection neutralization, dashboard token auth incl. ?token=<token> + cookie flow, Download CSV link on the detail page, bare library call with a hand-built timeline). Docs: README dashboard row + roadmap + test count, docs/src/dashboard.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt. Honest scope (0.48.0) A download, not a workflow: the export reports the invoice's events as they stand, not a settlement. The payments ledger on the detail page stays HTML-only — payments are already a spreadsheet through invoice report --payments-csv . Recording a payment is still invoice record-payment / invoice mark-paid , and recording a payout is still payout settle / payout settle-due / payout settle-overdue . Multi-freelancer workspaces remain the unshipped half of agency mode. [0.47.0] - 2026-11-30 Agency-mode slice #41: CSV export for the invoice detail page. Slices #32–#40 put CSV exports on every CLI list view and payout timing on every CLI view, and slice #40 put one on the dashboard index — but the invoice detail page itself, the one view that shows an invoice's full record (sent and paid-in-full dates, contract acknowledgment, deposit, late-fee rate and grace, accrued fees, total with fees, project value), was still HTML-only: the record had to be retyped from the page. This slice adds GET /invoices/{id}.csv — the same record the detail page shows as a spreadsheet through one shared library call. With this, every view in the app that prints numbers is now a spreadsheet, CLI and dashboard alike. Added GET /invoices/{id}.csv — one CSV row for the invoice, with the same columns the detail page prints (invoice id, client, client email, projec"
+  "text": "Every release, newest first. InvoiceGuard follows semver. [0.49.0] - 2026-12-02 Agency-mode slice #43: CSV export for the invoice detail page's payments ledger. Slices #32–#42 put CSV exports on every CLI list view, every agency view, and the dashboard index, invoice detail record, and timeline — but the detail page's payments ledger itself, the one table that shows every recorded payment with its date, amount, method, and note, was still HTML-only: the payments had to be retyped from the page. This slice adds GET /invoices/{id}/payments.csv — one row per recorded payment in the same oldest-first order the page prints them, as a spreadsheet through one shared library call. With this, every table on the detail page is now a spreadsheet, and the whole dashboard — index, detail record, timeline, and payments ledger — is one. Added GET /invoices/{id}/payments.csv — one CSV row per recorded payment, in the same oldest-first order the detail page's Payments ledger prints them, with the invoice id on every row so the file stands alone, the date (the first ten characters of the stored timestamp, exactly like the page), the payment amount as a plain decimal string with the invoice's currency, the payment method, and the note (empty when unset, exactly like the other CSV exports; the page prints an em dash there). An invoice with no payments recorded yet exports a header-only CSV. An unknown invoice is a 404, matching the page. The route is token-gated exactly like the detail page. A Download CSV link on the detail page's Payments card opens it. reports.invoice_payments_csv(invoice, payments) is the library call — it takes the same web.db.get_invoice() dict and web.db.payments() list the page prints. Pinned by a new test file tests/test_invoice_payments_csv.py (header + columns matching the ledger, multi-payment rows in page order incl. bank partial → manual partial with a note → Stripe remainder, note cell empty when unset, empty-ledger header-only export, unknown-invoice 404, CSV formula-injection neutralization, dashboard token auth incl. ?token=<token> + cookie flow, Download CSV link on the detail page, bare library call with a hand-built payments list). Docs: README dashboard row + roadmap + test count, docs/src/dashboard.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt. Fixed Dashboard CSV tests froze \"0 days overdue\". The dashboard-index and invoice-detail CSV tests hardcoded 0 days overdue for an invoice due 2026-12-01 — true on 2026-12-01, wrong from 2026-12-02, when the invoice is 1 day overdue. Both now compute the expectation through the same web.db.days_overdue() helper the page uses, so they stay green past the due date. Honest scope (0.49.0) A download, not a workflow: the export reports the invoice's recorded payments as they stand, not a settlement. Recording a payment is still invoice record-payment / invoice mark-paid , and recording a payout is still payout settle / payout settle-due / payout settle-overdue . Multi-freelancer workspaces remain the unshipped half of agency mode. [0.48.0] - 2026-12-01 Agency-mode slice #42: CSV export for the invoice detail page's timeline. Slices #32–#41 put CSV exports on every CLI list view, every agency view, and the dashboard index and invoice detail record — but the detail page's timeline itself, the one chronological record of the invoice's life (contract acknowledgment, sent, payments, dunning stages, paid), was still HTML-only: the events had to be retyped from the page. This slice adds GET /invoices/{id}/timeline.csv — one row per timeline event, in the same order the page prints them, as a spreadsheet through one shared library call. With this, every view on the detail page is now a spreadsheet, and the whole dashboard — index, detail record, and timeline — is one. Added GET /invoices/{id}/timeline.csv — one CSV row per timeline event, in the same chronological order the detail page prints them, with the invoice id on every row so the file stands alo"
  },
  {
   "url": "roadmap.html",
