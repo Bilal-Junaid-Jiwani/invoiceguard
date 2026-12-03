@@ -32,7 +32,8 @@ from .reports import (agency_summary, agency_summary_csv,
                       payout_schedule_timing,
                       payout_suggestion_timing, payout_suggestions,
                       payout_suggestions_csv, payouts_csv,
-                      project_list_csv, receivables_report)
+                      project_list_csv, project_sign_status_csv,
+                      receivables_report)
 from .stripe_links import create_payment_link, default_due_date
 
 TEMPLATE_SOURCE = Path(__file__).resolve().parent / "email_templates"
@@ -1643,7 +1644,10 @@ def project_sign_request(project_id):
 
 @project.command("sign-status")
 @click.argument("project_id", type=int)
-def project_sign_status(project_id):
+@click.option("--csv", "csv_path", default=None, metavar="PATH",
+              help="Also write the status as CSV to PATH "
+                   "('-' prints the CSV instead of the text view)")
+def project_sign_status(project_id, csv_path):
     """Show the acknowledgment + e-signature status of a contract.
 
     Two tracks lead to an acknowledged contract (see contracts.py):
@@ -1652,6 +1656,12 @@ def project_sign_status(project_id):
     command reports both — before 0.8.4 it looked only at the
     signature track, so an already-acknowledged project misleadingly
     reported "awaiting signature" with no mention of the ack.
+
+    The `--csv` export writes the same status as a spreadsheet: one
+    row with the same columns the text view prints (project id,
+    title, client, status, signer, signed at, contract hash,
+    acknowledgment with its date, and the signing link while a
+    signature is still outstanding). Read-only.
     """
     db = _db()
     proj = db.get_project(project_id)
@@ -1659,7 +1669,17 @@ def project_sign_status(project_id):
         db.close()
         raise click.ClickException(f"no project #{project_id}")
     sig = db.get_signature_for_project(project_id)
+    client = db.get_client(proj["client_id"])
     db.close()
+    csv_text = (project_sign_status_csv(
+        dict(proj), sig,
+        client_name=client["name"] if client else None)
+        if csv_path else None)
+    if csv_path == "-":
+        click.echo(csv_text, nl=False)
+        return
+    if csv_path:
+        Path(csv_path).write_text(csv_text, encoding="utf-8")
     acked = bool(proj["contract_ack"])
     ack_at = proj["contract_ack_at"]
     if sig and sig["status"] == "signed":
@@ -1684,6 +1704,8 @@ def project_sign_status(project_id):
     else:
         click.echo(f"project #{project_id}: no signature request yet — "
                    f"run `invoiceguard project sign-request {project_id}`")
+    if csv_path:
+        click.echo(f"wrote project sign-status CSV: {csv_path} (1 row)")
 
 
 # -- invoice --------------------------------------------------------------

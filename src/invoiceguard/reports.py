@@ -633,6 +633,79 @@ def late_fees_csv(invoice: dict, summary: dict,
     return buf.getvalue()
 
 
+PROJECT_SIGN_STATUS_CSV_COLUMNS = [
+    "project_id", "project", "client", "status",
+    "signer", "signed_at", "contract_sha256",
+    "acknowledged", "ack_at", "signing_link",
+]
+
+
+def project_sign_status_csv(project, signature=None,
+                            client_name=None) -> str:
+    """The contract sign-status view as CSV — one row for the project.
+
+    *project* is a `db.get_project()` row and *signature* the
+    `db.get_signature_for_project()` dict for it (or None when no
+    signature was ever requested) — the same two records the text
+    view prints. *client_name* is the owning client's name, so the
+    row stands alone; it is empty when not supplied. The columns
+    mirror what the text lines print: the project id, title, and
+    client, the status — `signed`, `awaiting signature`,
+    `acknowledged` (deposit-link acknowledgment with no signature
+    requested yet), or `no signature request` — the signer, signed
+    date, and contract SHA-256 when signed (empty otherwise, exactly
+    like the text view omitting them), the acknowledgment — `yes` /
+    `no`, exactly like the text view's `contract acknowledged` line —
+    with its date when set, and the signing link while a signature
+    is still outstanding (empty otherwise, exactly like the text
+    view printing the link only then). A signed contract is an
+    acknowledgment, so a signed row always carries `yes` with the
+    ack date, exactly like the text view.
+
+    Free-text cells (project title, client name, signer name) are
+    neutralized against CSV formula injection (see `_csv_cell`).
+    Read-only.
+    """
+    acked = bool(project.get("contract_ack"))
+    if signature and signature.get("status") == "signed":
+        status = "signed"
+        signer = signature.get("signer_name") or ""
+        signed_at = signature.get("signed_at") or ""
+        contract_hash = signature.get("contract_hash") or ""
+        signing_link = ""
+    elif signature:
+        status = "awaiting signature"
+        signer = ""
+        signed_at = ""
+        contract_hash = ""
+        signing_link = (f"http://127.0.0.1:8000/sign/{signature['token']}"
+                        if signature.get("token") else "")
+    elif acked:
+        status = "acknowledged"
+        signer = ""
+        signed_at = ""
+        contract_hash = ""
+        signing_link = ""
+    else:
+        status = "no signature request"
+        signer = ""
+        signed_at = ""
+        contract_hash = ""
+        signing_link = ""
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(PROJECT_SIGN_STATUS_CSV_COLUMNS)
+    w.writerow([_csv_cell(v) for v in [
+        project.get("id"), project.get("title"),
+        client_name or "",
+        status, signer, signed_at, contract_hash,
+        "yes" if acked else "no",
+        project.get("contract_ack_at") or "",
+        signing_link,
+    ]])
+    return buf.getvalue()
+
+
 CLIENT_LIST_CSV_COLUMNS = [
     "client_id", "client", "email", "phone",
     "dunning_day1", "dunning_day7", "dunning_day15",
