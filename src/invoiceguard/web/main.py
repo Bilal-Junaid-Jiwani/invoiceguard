@@ -323,21 +323,25 @@ def invoice_timeline_csv_route(invoice_id: int):
     """The dashboard invoice detail page's timeline as a CSV download.
 
     The same chronological timeline the detail page prints — contract
-    acknowledgment, sent, payments, dunning stages, paid — as a
-    spreadsheet through `reports.invoice_timeline_csv()`: one row per
-    event with the date, the event, and the payment amount / currency
-    / method and escalation stage in their own columns. Token-gated
-    exactly like the detail page itself. An unknown invoice is a 404.
-    An invoice with no events yet exports a header-only CSV.
-    Read-only.
+    acknowledgment, sent, payments, dunning stages, SMS / WhatsApp
+    reminders, paid — as a spreadsheet through
+    `reports.invoice_timeline_csv()`: one row per event with the
+    date, the event, and the payment amount / currency / method and
+    escalation stage in their own columns, plus the reminder channel
+    in the method column and the reminder stage in the stage column
+    on reminder rows. Token-gated exactly like the detail page
+    itself. An unknown invoice is a 404. An invoice with no events
+    yet exports a header-only CSV. Read-only.
     """
     inv = db.get_invoice(invoice_id)
     if inv is None:
         raise HTTPException(status_code=404, detail="invoice not found")
     events = db.dunning_events(invoice_id)
     invoice_payments = db.payments(invoice_id)
+    invoice_messages = db.messages(invoice_id)
     text = invoice_timeline_csv(
-        inv, db.build_timeline(inv, events, invoice_payments))
+        inv, db.build_timeline(inv, events, invoice_payments,
+                               invoice_messages))
     return Response(
         content=text, media_type="text/csv",
         headers={"Content-Disposition":
@@ -471,13 +475,15 @@ def invoice_detail(request: Request, invoice_id: int,
     as_of = _parse_as_of(as_of)
     events = db.dunning_events(invoice_id)
     invoice_payments = db.payments(invoice_id)
+    invoice_messages = db.messages(invoice_id)
     ctx = _base_ctx()
     ctx.update(
         invoice=inv,
         events=events,
         payments=invoice_payments,
         late=late_fee_summary(inv),
-        timeline=db.build_timeline(inv, events, invoice_payments),
+        timeline=db.build_timeline(inv, events, invoice_payments,
+                                   invoice_messages),
         payout_timing=_invoice_payout_timing(inv, as_of),
         detail_csv_url=_detail_csv_url(invoice_id, as_of),
         timeline_csv_url=f"/invoices/{invoice_id}/timeline.csv",

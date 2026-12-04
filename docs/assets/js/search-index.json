@@ -162,7 +162,7 @@
     "text": "Notes"
    }
   ],
-  "text": "invoiceguard dashboard # http://127.0.0.1:8000/ invoiceguard dashboard --port 8080 A small FastAPI + Jinja2 web UI that shares the CLI's SQLite database. Binds to 127.0.0.1 by default (localhost only). The API docs ( /docs , /redoc ) are disabled. Pages GET / — invoice list with status filters ( draft , sent , partially-paid , paid , overdue , void ), totals (outstanding / overdue / collected), and per-status counts, plus a Payouts section with per-freelancer payout timing (due / overdue / upcoming / settled / no schedule, with next or missed payout date, as of today — the same rollup payout schedule and freelancer list use; hidden when the roster is empty, and freelancers with no billable invoices get no row). Append ?as_of=YYYY-MM-DD to project the timing to that day instead (the header then reads payout timing as of <date> with a \"back to today\" link, and the status-filter and Details links keep the projection); an invalid date is a clean 400. Only the payout timing is projected — the invoice list, totals, and escalation stages stay as-of-today. Each row shows the invoice kind, amount, project, due date, current escalation stage — and, for partially-paid invoices, how much has been paid and what is left. GET /invoices.csv — the same invoice list as a CSV download (v0.46.0): one row per invoice in the same newest-first order, with the same columns the page prints (invoice id, client, project, kind, status, amount, currency, paid, outstanding, freelancer, due date, days overdue, escalation stage), plus the attributed freelancer's payout timing in trailing payout_status / payout_date columns — the missed run date when overdue, the next payout date when due or upcoming, empty for settled / no schedule — taken from the same agency summary rows the Payouts section uses. Honors the same ?status= filter and ?as_of= projection (default: today); an unknown status is a 404 and an invalid date a clean 400, matching the page. An empty book downloads a header-only CSV. A Download CSV link on the index page (in the filter row) carries the filter and projection on screen. Token-gated exactly like the index page (see Authentication below). GET /invoices/{id} — invoice detail: amount, paid and outstanding balances, status, Stripe payment link, due date, a payments ledger (every recorded payment with date, method, and note), and a chronological timeline of dunning events and payments. When the invoice is assigned to a freelancer, the Freelancer row also shows their payout timing (due / overdue / upcoming / settled / no schedule, with next or missed payout date, as of today — the same rollup as the index Payouts section; no phrase when the freelancer has no billable invoices). ?as_of=YYYY-MM-DD projects that timing to the day (marked (as of <date>) , back link keeps the projection); the amounts and timeline stay as-of-today, and an invalid date is a clean 400. GET /invoices/{id}.csv — the same invoice's full record as a CSV download (v0.47.0): one row with the same columns the detail page prints (invoice id, client, client email, project, kind, status, paid-late flag, amount, currency, paid, outstanding, freelancer, due date, days overdue, escalation stage), plus the detail-only facts (sent date, paid-in-full date, contract acknowledgment with its date, deposit percent, late-fee rate and grace days, accrued fees with months billed and accrual start, total with fees, project value with its currency), plus the attributed freelancer's payout timing in trailing payout_status / payout_date columns — the missed run date when overdue, the next payout date when due or upcoming, empty for settled / no schedule — taken from the same agency summary rows the page's Freelancer row uses. Honors the same ?as_of= projection (default: today); an unknown invoice is a 404 and an invalid date a clean 400, matching the page. A Download CSV link on the detail page (in the invoice header) carries the projection on screen. Token-gated exactly like the detail page (se"
+  "text": "invoiceguard dashboard # http://127.0.0.1:8000/ invoiceguard dashboard --port 8080 A small FastAPI + Jinja2 web UI that shares the CLI's SQLite database. Binds to 127.0.0.1 by default (localhost only). The API docs ( /docs , /redoc ) are disabled. Pages GET / — invoice list with status filters ( draft , sent , partially-paid , paid , overdue , void ), totals (outstanding / overdue / collected), and per-status counts, plus a Payouts section with per-freelancer payout timing (due / overdue / upcoming / settled / no schedule, with next or missed payout date, as of today — the same rollup payout schedule and freelancer list use; hidden when the roster is empty, and freelancers with no billable invoices get no row). Append ?as_of=YYYY-MM-DD to project the timing to that day instead (the header then reads payout timing as of <date> with a \"back to today\" link, and the status-filter and Details links keep the projection); an invalid date is a clean 400. Only the payout timing is projected — the invoice list, totals, and escalation stages stay as-of-today. Each row shows the invoice kind, amount, project, due date, current escalation stage — and, for partially-paid invoices, how much has been paid and what is left. GET /invoices.csv — the same invoice list as a CSV download (v0.46.0): one row per invoice in the same newest-first order, with the same columns the page prints (invoice id, client, project, kind, status, amount, currency, paid, outstanding, freelancer, due date, days overdue, escalation stage), plus the attributed freelancer's payout timing in trailing payout_status / payout_date columns — the missed run date when overdue, the next payout date when due or upcoming, empty for settled / no schedule — taken from the same agency summary rows the Payouts section uses. Honors the same ?status= filter and ?as_of= projection (default: today); an unknown status is a 404 and an invalid date a clean 400, matching the page. An empty book downloads a header-only CSV. A Download CSV link on the index page (in the filter row) carries the filter and projection on screen. Token-gated exactly like the index page (see Authentication below). GET /invoices/{id} — invoice detail: amount, paid and outstanding balances, status, Stripe payment link, due date, a payments ledger (every recorded payment with date, method, and note), and a chronological timeline of dunning events, SMS / WhatsApp reminders, and payments. When the invoice is assigned to a freelancer, the Freelancer row also shows their payout timing (due / overdue / upcoming / settled / no schedule, with next or missed payout date, as of today — the same rollup as the index Payouts section; no phrase when the freelancer has no billable invoices). ?as_of=YYYY-MM-DD projects that timing to the day (marked (as of <date>) , back link keeps the projection); the amounts and timeline stay as-of-today, and an invalid date is a clean 400. GET /invoices/{id}.csv — the same invoice's full record as a CSV download (v0.47.0): one row with the same columns the detail page prints (invoice id, client, client email, project, kind, status, paid-late flag, amount, currency, paid, outstanding, freelancer, due date, days overdue, escalation stage), plus the detail-only facts (sent date, paid-in-full date, contract acknowledgment with its date, deposit percent, late-fee rate and grace days, accrued fees with months billed and accrual start, total with fees, project value with its currency), plus the attributed freelancer's payout timing in trailing payout_status / payout_date columns — the missed run date when overdue, the next payout date when due or upcoming, empty for settled / no schedule — taken from the same agency summary rows the page's Freelancer row uses. Honors the same ?as_of= projection (default: today); an unknown invoice is a 404 and an invalid date a clean 400, matching the page. A Download CSV link on the detail page (in the invoice header) carries the projection on screen. Token-gated exact"
  },
  {
   "url": "dunning.html",
@@ -357,11 +357,23 @@
   "description": "InvoiceGuard release history — newest first, no fluff.",
   "headings": [
    {
+    "id": "0510---2026-12-04",
+    "text": "[0.51.0] - 2026-12-04"
+   },
+   {
+    "id": "added",
+    "text": "Added"
+   },
+   {
+    "id": "honest-scope-0510",
+    "text": "Honest scope (0.51.0)"
+   },
+   {
     "id": "0500---2026-12-03",
     "text": "[0.50.0] - 2026-12-03"
    },
    {
-    "id": "added",
+    "id": "added-2",
     "text": "Added"
    },
    {
@@ -373,7 +385,7 @@
     "text": "[0.49.0] - 2026-12-02"
    },
    {
-    "id": "added-2",
+    "id": "added-3",
     "text": "Added"
    },
    {
@@ -389,7 +401,7 @@
     "text": "[0.48.0] - 2026-12-01"
    },
    {
-    "id": "added-3",
+    "id": "added-4",
     "text": "Added"
    },
    {
@@ -401,7 +413,7 @@
     "text": "[0.47.0] - 2026-11-30"
    },
    {
-    "id": "added-4",
+    "id": "added-5",
     "text": "Added"
    },
    {
@@ -413,7 +425,7 @@
     "text": "[0.46.0] - 2026-11-29"
    },
    {
-    "id": "added-5",
+    "id": "added-6",
     "text": "Added"
    },
    {
@@ -425,7 +437,7 @@
     "text": "[0.45.0] - 2026-11-28"
    },
    {
-    "id": "added-6",
+    "id": "added-7",
     "text": "Added"
    },
    {
@@ -437,7 +449,7 @@
     "text": "[0.44.0] - 2026-11-27"
    },
    {
-    "id": "added-7",
+    "id": "added-8",
     "text": "Added"
    },
    {
@@ -449,7 +461,7 @@
     "text": "[0.43.0] - 2026-11-26"
    },
    {
-    "id": "added-8",
+    "id": "added-9",
     "text": "Added"
    },
    {
@@ -461,7 +473,7 @@
     "text": "[0.42.0] - 2026-11-25"
    },
    {
-    "id": "added-9",
+    "id": "added-10",
     "text": "Added"
    },
    {
@@ -473,7 +485,7 @@
     "text": "[0.41.1] - 2026-11-24"
    },
    {
-    "id": "added-10",
+    "id": "added-11",
     "text": "Added"
    },
    {
@@ -489,7 +501,7 @@
     "text": "Fixed"
    },
    {
-    "id": "added-11",
+    "id": "added-12",
     "text": "Added"
    },
    {
@@ -501,7 +513,7 @@
     "text": "[0.40.0] - 2026-11-23"
    },
    {
-    "id": "added-12",
+    "id": "added-13",
     "text": "Added"
    },
    {
@@ -513,7 +525,7 @@
     "text": "[0.39.0] - 2026-11-22"
    },
    {
-    "id": "added-13",
+    "id": "added-14",
     "text": "Added"
    },
    {
@@ -525,7 +537,7 @@
     "text": "[0.38.0] - 2026-11-21"
    },
    {
-    "id": "added-14",
+    "id": "added-15",
     "text": "Added"
    },
    {
@@ -537,7 +549,7 @@
     "text": "[0.37.0] - 2026-11-20"
    },
    {
-    "id": "added-15",
+    "id": "added-16",
     "text": "Added"
    },
    {
@@ -553,7 +565,7 @@
     "text": "[0.36.0] - 2026-11-19"
    },
    {
-    "id": "added-16",
+    "id": "added-17",
     "text": "Added"
    },
    {
@@ -565,7 +577,7 @@
     "text": "[0.35.0] - 2026-11-18"
    },
    {
-    "id": "added-17",
+    "id": "added-18",
     "text": "Added"
    },
    {
@@ -577,7 +589,7 @@
     "text": "[0.34.0] - 2026-11-17"
    },
    {
-    "id": "added-18",
+    "id": "added-19",
     "text": "Added"
    },
    {
@@ -589,7 +601,7 @@
     "text": "[0.33.0] - 2026-11-16"
    },
    {
-    "id": "added-19",
+    "id": "added-20",
     "text": "Added"
    },
    {
@@ -601,7 +613,7 @@
     "text": "[0.32.0] - 2026-11-15"
    },
    {
-    "id": "added-20",
+    "id": "added-21",
     "text": "Added"
    },
    {
@@ -613,7 +625,7 @@
     "text": "[0.31.0] - 2026-11-14"
    },
    {
-    "id": "added-21",
+    "id": "added-22",
     "text": "Added"
    },
    {
@@ -625,7 +637,7 @@
     "text": "[0.30.0] - 2026-11-13"
    },
    {
-    "id": "added-22",
+    "id": "added-23",
     "text": "Added"
    },
    {
@@ -637,7 +649,7 @@
     "text": "[0.29.0] - 2026-11-12"
    },
    {
-    "id": "added-23",
+    "id": "added-24",
     "text": "Added"
    },
    {
@@ -649,7 +661,7 @@
     "text": "[0.28.0] - 2026-11-11"
    },
    {
-    "id": "added-24",
+    "id": "added-25",
     "text": "Added"
    },
    {
@@ -661,7 +673,7 @@
     "text": "[0.27.0] - 2026-11-10"
    },
    {
-    "id": "added-25",
+    "id": "added-26",
     "text": "Added"
    },
    {
@@ -673,7 +685,7 @@
     "text": "[0.26.0] - 2026-11-09"
    },
    {
-    "id": "added-26",
+    "id": "added-27",
     "text": "Added"
    },
    {
@@ -693,7 +705,7 @@
     "text": "[0.25.0] - 2026-11-07"
    },
    {
-    "id": "added-27",
+    "id": "added-28",
     "text": "Added"
    },
    {
@@ -705,7 +717,7 @@
     "text": "[0.24.0] - 2026-11-06"
    },
    {
-    "id": "added-28",
+    "id": "added-29",
     "text": "Added"
    },
    {
@@ -717,7 +729,7 @@
     "text": "[0.23.0] - 2026-11-05"
    },
    {
-    "id": "added-29",
+    "id": "added-30",
     "text": "Added"
    },
    {
@@ -729,7 +741,7 @@
     "text": "[0.22.0] - 2026-11-04"
    },
    {
-    "id": "added-30",
+    "id": "added-31",
     "text": "Added"
    },
    {
@@ -741,7 +753,7 @@
     "text": "[0.21.0] - 2026-11-03"
    },
    {
-    "id": "added-31",
+    "id": "added-32",
     "text": "Added"
    },
    {
@@ -753,7 +765,7 @@
     "text": "[0.20.0] - 2026-11-02"
    },
    {
-    "id": "added-32",
+    "id": "added-33",
     "text": "Added"
    },
    {
@@ -765,7 +777,7 @@
     "text": "[0.19.0] - 2026-11-01"
    },
    {
-    "id": "added-33",
+    "id": "added-34",
     "text": "Added"
    },
    {
@@ -777,7 +789,7 @@
     "text": "[0.18.0] - 2026-10-31"
    },
    {
-    "id": "added-34",
+    "id": "added-35",
     "text": "Added"
    },
    {
@@ -789,7 +801,7 @@
     "text": "[0.17.0] - 2026-10-30"
    },
    {
-    "id": "added-35",
+    "id": "added-36",
     "text": "Added"
    },
    {
@@ -801,7 +813,7 @@
     "text": "[0.16.0] - 2026-10-29"
    },
    {
-    "id": "added-36",
+    "id": "added-37",
     "text": "Added"
    },
    {
@@ -813,7 +825,7 @@
     "text": "[0.15.0] - 2026-10-28"
    },
    {
-    "id": "added-37",
+    "id": "added-38",
     "text": "Added"
    },
    {
@@ -825,7 +837,7 @@
     "text": "[0.14.0] - 2026-10-27"
    },
    {
-    "id": "added-38",
+    "id": "added-39",
     "text": "Added"
    },
    {
@@ -837,7 +849,7 @@
     "text": "[0.13.0] - 2026-10-26"
    },
    {
-    "id": "added-39",
+    "id": "added-40",
     "text": "Added"
    },
    {
@@ -849,7 +861,7 @@
     "text": "[0.12.0] - 2026-10-25"
    },
    {
-    "id": "added-40",
+    "id": "added-41",
     "text": "Added"
    },
    {
@@ -861,7 +873,7 @@
     "text": "[0.11.0] - 2026-10-24"
    },
    {
-    "id": "added-41",
+    "id": "added-42",
     "text": "Added"
    },
    {
@@ -873,7 +885,7 @@
     "text": "[0.10.0] - 2026-10-23"
    },
    {
-    "id": "added-42",
+    "id": "added-43",
     "text": "Added"
    },
    {
@@ -885,7 +897,7 @@
     "text": "[0.9.0] - 2026-10-22"
    },
    {
-    "id": "added-43",
+    "id": "added-44",
     "text": "Added"
    },
    {
@@ -901,7 +913,7 @@
     "text": "Fixed"
    },
    {
-    "id": "added-44",
+    "id": "added-45",
     "text": "Added"
    },
    {
@@ -953,7 +965,7 @@
     "text": "[0.8.0] - 2026-10-16"
    },
    {
-    "id": "added-45",
+    "id": "added-46",
     "text": "Added"
    },
    {
@@ -973,7 +985,7 @@
     "text": "[0.7.0] - 2026-10-14"
    },
    {
-    "id": "added-46",
+    "id": "added-47",
     "text": "Added"
    },
    {
@@ -1013,7 +1025,7 @@
     "text": "Fixed"
    },
    {
-    "id": "added-47",
+    "id": "added-48",
     "text": "Added"
    },
    {
@@ -1049,7 +1061,7 @@
     "text": "[0.6.0] - 2026-10-08"
    },
    {
-    "id": "added-48",
+    "id": "added-49",
     "text": "Added"
    },
    {
@@ -1061,7 +1073,7 @@
     "text": "[0.5.0] - 2026-10-07"
    },
    {
-    "id": "added-49",
+    "id": "added-50",
     "text": "Added"
    },
    {
@@ -1073,7 +1085,7 @@
     "text": "[0.4.0] - 2026-10-06"
    },
    {
-    "id": "added-50",
+    "id": "added-51",
     "text": "Added"
    },
    {
@@ -1085,7 +1097,7 @@
     "text": "[0.3.0] - 2026-10-05"
    },
    {
-    "id": "added-51",
+    "id": "added-52",
     "text": "Added"
    },
    {
@@ -1101,7 +1113,7 @@
     "text": "[0.2.0] - 2026-10-04"
    },
    {
-    "id": "added-52",
+    "id": "added-53",
     "text": "Added"
    },
    {
@@ -1113,7 +1125,7 @@
     "text": "[0.1.0] - 2026-10-02"
    },
    {
-    "id": "added-53",
+    "id": "added-54",
     "text": "Added"
    },
    {
@@ -1125,7 +1137,7 @@
     "text": "Honest scope (v1)"
    }
   ],
-  "text": "Every release, newest first. InvoiceGuard follows semver. [0.50.0] - 2026-12-03 Agency-mode slice #44: CSV export for project sign-status . Slices #32–#43 put CSV exports on every CLI list view, every agency view, and every table on the dashboard — but the contract status view itself, the one view that shows whether a contract is acknowledged, awaiting signature, or signed (with the signer, the signed date, and the tamper-evidence hash), was still text-only: the status had to be retyped from the terminal. This slice adds --csv PATH (or - for stdout) to project sign-status , writing the same status as a spreadsheet through one shared library call. With this, every read-only view in the app that prints facts is now a spreadsheet — the CSV arc that started at slice #31 is complete. Added invoiceguard project sign-status ID [--csv PATH] — one CSV row for the project, with the same columns the text view prints (project id, title, client, status — signed / awaiting signature / acknowledged / no signature request , exactly like the text view's status lines — signer, signed date, and contract SHA-256 when signed, empty otherwise, exactly like the text view omitting them, the acknowledgment — yes / no , exactly like the text view's contract acknowledged line — with its date when set, and the signing link while a signature is still outstanding, empty otherwise, exactly like the text view printing the link only then). A signed contract is an acknowledgment, so a signed row always carries yes with the ack date. The client name rides on the row so the file stands alone. - prints the CSV to stdout instead of the text view; a file path writes the file and still prints the text view with a wrote project sign-status CSV note. reports.project_sign_status_csv(project, signature, client_name=None) is the library call — it takes the same db.get_project() row and db.get_signature_for_project() dict the text view prints. Pinned by a new test file tests/test_project_sign_status_csv.py (header + columns, signed row incl. 64-hex contract hash + ack flip, awaiting-signature row with and without ack, acknowledged-only row, no-request row, unknown-project error, file + stdout modes, bare library call with hand-built dicts, CSV formula-injection neutralization). Docs: README project sign-status row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt. Honest scope (0.50.0) A download, not a workflow: the export reports the contract's status as it stands, not a signature. Requesting a signature is still project sign-request , and signing happens on the /sign/<token> page. Multi-freelancer workspaces remain the unshipped half of agency mode. [0.49.0] - 2026-12-02 Agency-mode slice #43: CSV export for the invoice detail page's payments ledger. Slices #32–#42 put CSV exports on every CLI list view, every agency view, and the dashboard index, invoice detail record, and timeline — but the detail page's payments ledger itself, the one table that shows every recorded payment with its date, amount, method, and note, was still HTML-only: the payments had to be retyped from the page. This slice adds GET /invoices/{id}/payments.csv — one row per recorded payment in the same oldest-first order the page prints them, as a spreadsheet through one shared library call. With this, every table on the detail page is now a spreadsheet, and the whole dashboard — index, detail record, timeline, and payments ledger — is one. Added GET /invoices/{id}/payments.csv — one CSV row per recorded payment, in the same oldest-first order the detail page's Payments ledger prints them, with the invoice id on every row so the file stands alone, the date (the first ten characters of the stored timestamp, exactly like the page), the payment amount as a plain decimal string with the invoice's currency, the payment method, and the note (empty when unset, exactly like the other CSV exports; the page prints an em dash there). An invoice with n"
+  "text": "Every release, newest first. InvoiceGuard follows semver. [0.51.0] - 2026-12-04 Agency-mode slice #45: SMS / WhatsApp reminders on the invoice detail timeline. Slices #32–#44 put a CSV export on every read-only view in the app — but one recorded fact still had no view at all: every SMS / WhatsApp reminder ( invoice notify and the day-15 SMS escalation) was written to message_events and readable through DB.messages() , yet nothing showed it. The detail page's timeline — \"the one chronological record of the invoice's life\" — dropped the reminders, and the timeline CSV dropped them with it, so an operator could not see from the invoice whether a reminder had actually gone out. This slice puts the reminders on the timeline, page and CSV alike, in the same chronological order as everything else. With this, every fact the app records about an invoice is visible on its detail page. Added SMS / WhatsApp reminders on the invoice detail timeline — one timeline row per recorded message, in the same chronological order the page prints the other events (contract acknowledgment, sent, payments, dunning stages, paid), with the page label <Channel> reminder — <Stage> ( SMS reminder — Day 15 , WhatsApp reminder — Manual ). The timeline CSV carries the same rows: the channel ( sms / whatsapp ) in the method column and the reminder stage label ( Day 1 / Day 7 / Day 15 / Manual ) in the stage column, with the money cells empty, exactly like the other non-payment rows. web.db.messages(invoice_id) is the read — the mirror of dunning_events() , oldest first — and web.db.build_timeline() takes it as a fourth, optional argument, so the old three-argument call keeps working; the message_events table is now in the web schema too, so a fresh dashboard DB answers instead of erroring. Pinned by a new test file tests/test_invoice_timeline_messages.py (CSV message rows in page order, reminder labels on the detail page in chronological order, CSV formula-injection neutralization on a hostile stored channel, bare library call with hand-built messages incl. raw stage-code mapping and unknown channel/stage passthrough, record_message round-trip through web.db.messages() , fresh-web-DB table presence). Docs: README dashboard timeline row + roadmap + test count, docs/src/dashboard.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt. Honest scope (0.51.0) A view, not a workflow: the timeline reports the reminders as they stand, not a sending. Sending a reminder is still invoice notify , and the day-15 SMS still fires from check-due . Multi-freelancer workspaces remain the unshipped half of agency mode. [0.50.0] - 2026-12-03 Agency-mode slice #44: CSV export for project sign-status . Slices #32–#43 put CSV exports on every CLI list view, every agency view, and every table on the dashboard — but the contract status view itself, the one view that shows whether a contract is acknowledged, awaiting signature, or signed (with the signer, the signed date, and the tamper-evidence hash), was still text-only: the status had to be retyped from the terminal. This slice adds --csv PATH (or - for stdout) to project sign-status , writing the same status as a spreadsheet through one shared library call. With this, every read-only view in the app that prints facts is now a spreadsheet — the CSV arc that started at slice #31 is complete. Added invoiceguard project sign-status ID [--csv PATH] — one CSV row for the project, with the same columns the text view prints (project id, title, client, status — signed / awaiting signature / acknowledged / no signature request , exactly like the text view's status lines — signer, signed date, and contract SHA-256 when signed, empty otherwise, exactly like the text view omitting them, the acknowledgment — yes / no , exactly like the text view's contract acknowledged line — with its date when set, and the signing link while a signature is still outstanding, empty otherwise, exactly like the text view printing the link only th"
  },
  {
   "url": "roadmap.html",

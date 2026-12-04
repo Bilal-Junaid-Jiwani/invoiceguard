@@ -69,6 +69,17 @@ CREATE TABLE IF NOT EXISTS dunning_events(
   stage TEXT NOT NULL,
   sent_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS message_events(
+  id INTEGER PRIMARY KEY,
+  invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+  channel TEXT NOT NULL DEFAULT 'sms',
+  stage TEXT NOT NULL,
+  to_addr TEXT NOT NULL,
+  provider_sid TEXT,
+  sent_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_message_events_invoice
+  ON message_events(invoice_id, stage, channel);
 CREATE TABLE IF NOT EXISTS payments(
   id INTEGER PRIMARY KEY,
   invoice_id INTEGER NOT NULL REFERENCES invoices(id),
@@ -106,6 +117,10 @@ CREATE TABLE IF NOT EXISTS webhook_events(
 STAGE_ORDER = {"day1": 1, "day7": 2, "day15": 3}
 STAGE_RANK_TO_LABEL = {v: k for k, v in STAGE_ORDER.items()}
 STAGE_DISPLAY = {"day1": "Day 1", "day7": "Day 7", "day15": "Day 15"}
+# Message (SMS / WhatsApp) stages: the dunning stages plus the manual
+# one-off reminder `invoice notify` records.
+MESSAGE_STAGE_DISPLAY = {**STAGE_DISPLAY, "manual": "Manual"}
+CHANNEL_DISPLAY = {"sms": "SMS", "whatsapp": "WhatsApp"}
 
 STATUSES = ("draft", "sent", "partially-paid", "paid", "overdue", "void")
 UNPAID = ("sent", "overdue", "partially-paid")
@@ -314,6 +329,27 @@ def dunning_events(invoice_id: int) -> list[dict]:
     return [dict(r) for r in rows]
 
 
+def messages(invoice_id: int) -> list[dict]:
+    """SMS / WhatsApp reminder ledger for one invoice, oldest first.
+
+    Mirrors `dunning_events`: the `message_events` rows `invoice
+    notify` and the day-15 SMS escalation record (see core
+    `DB.messages`). The table is in the web schema too, so a fresh
+    dashboard DB still answers instead of erroring.
+    """
+    conn = get_conn()
+    try:
+        rows = conn.execute(
+            "SELECT channel, stage, to_addr, provider_sid, sent_at "
+            "FROM message_events WHERE invoice_id = ? "
+            "ORDER BY sent_at ASC, id ASC",
+            (invoice_id,),
+        ).fetchall()
+    finally:
+        conn.close()
+    return [dict(r) for r in rows]
+
+
 def payments(invoice_id: int) -> list[dict]:
     """Payment ledger for one invoice, oldest first."""
     conn = get_conn()
@@ -329,17 +365,20 @@ def payments(invoice_id: int) -> list[dict]:
 
 
 def build_timeline(inv: dict, events: list[dict],
-                   payments: list[dict] | tuple = ()) -> list[dict]:
+                   payments: list[dict] | tuple = (),
+                   messages: list[dict] | tuple = ()) -> list[dict]:
     """Chronological timeline: contract ack → sent → payments → dunning
-    stages → paid.
+    stages → SMS / WhatsApp reminders → paid.
 
     Each event carries the ``label`` / ``at`` the detail page prints,
     plus the structured facts the timeline CSV export needs: ``kind``
     (``contract_ack`` / ``sent`` / ``payment`` / ``dunning`` /
-    ``paid``), the payment ``amount_cents`` and ``method`` on payment
-    rows, and the dunning ``stage`` (raw code, e.g. ``day7``) with
-    its ``stage_label`` (``Day 7``) on escalation rows. The page
-    ignores the extra keys.
+    ``message`` / ``paid``), the payment ``amount_cents`` and
+    ``method`` on payment rows, the dunning ``stage`` (raw code, e.g.
+    ``day7``) with its ``stage_label`` (``Day 7``) on escalation rows,
+    and the message ``channel`` (raw code, e.g. ``sms``) with its
+    ``stage`` and ``stage_label`` (``Day 15`` / ``Manual``) on
+    reminder rows. The page ignores the extra keys.
     """
     tl: list[dict] = []
     if inv.get("contract_ack") and inv.get("contract_ack_at"):
@@ -365,6 +404,19 @@ def build_timeline(inv: dict, events: list[dict],
                 "kind": "dunning",
                 "stage": e["stage"],
                 "stage_label": STAGE_DISPLAY.get(e["stage"], e["stage"]),
+            }
+        )
+    for m in messages:
+        channel = CHANNEL_DISPLAY.get(m["channel"], m["channel"])
+        stage_label = MESSAGE_STAGE_DISPLAY.get(m["stage"], m["stage"])
+        tl.append(
+            {
+                "label": f"{channel} reminder — {stage_label}",
+                "at": m["sent_at"],
+                "kind": "message",
+                "channel": m["channel"],
+                "stage": m["stage"],
+                "stage_label": stage_label,
             }
         )
     if inv.get("paid_at"):

@@ -294,6 +294,9 @@ LATE_FEES_CSV_COLUMNS = [
 _DASHBOARD_STAGE_DISPLAY = {
     "day1": "Day 1", "day7": "Day 7", "day15": "Day 15",
 }
+# Reminder stages: the escalation stages plus the manual one-off
+# reminder `invoice notify` records (web.db.MESSAGE_STAGE_DISPLAY).
+_MESSAGE_STAGE_DISPLAY = {**_DASHBOARD_STAGE_DISPLAY, "manual": "Manual"}
 
 DASHBOARD_INVOICES_CSV_COLUMNS = [
     "invoice_id", "client", "project", "kind", "status", "amount",
@@ -491,6 +494,7 @@ _TIMELINE_EVENT_NAMES = {
     "sent": "Invoice sent",
     "payment": "Payment received",
     "dunning": "Escalation",
+    "message": "Reminder",
     "paid": "Paid",
 }
 
@@ -512,13 +516,16 @@ def invoice_timeline_csv(invoice: dict, timeline: list[dict]) -> str:
     invoice's currency in ``currency``, the payment ``method`` (empty
     when the payment was manual, exactly like the page omitting
     ``(manual)``), and the escalation ``stage`` label (`Day 1` /
-    `Day 7` / `Day 15`) on dunning rows. Other rows carry empty
-    amount / currency / method / stage cells rather than a misleading
-    value. An invoice with no events yet (still a draft) exports a
-    header-only CSV.
+    `Day 7` / `Day 15`) on dunning rows. Reminder rows carry the
+    channel (`sms` / `whatsapp`) in ``method`` and the reminder
+    ``stage`` label (`Day 1` / `Day 7` / `Day 15` / `Manual`) in
+    ``stage``. Other rows carry empty amount / currency / method /
+    stage cells rather than a misleading value. An invoice with no
+    events yet (still a draft) exports a header-only CSV.
 
-    Free-text cells (the payment method) are neutralized against CSV
-    formula injection (see `_csv_cell`). Read-only.
+    Free-text cells (the payment method and the reminder channel)
+    are neutralized against CSV formula injection (see `_csv_cell`).
+    Read-only.
     """
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
@@ -539,6 +546,11 @@ def invoice_timeline_csv(invoice: dict, timeline: list[dict]) -> str:
             stage = (t.get("stage_label")
                      or _DASHBOARD_STAGE_DISPLAY.get(t.get("stage") or "",
                                                       t.get("stage") or ""))
+        elif kind == "message":
+            method = t.get("channel") or ""
+            stage = (t.get("stage_label")
+                     or _MESSAGE_STAGE_DISPLAY.get(t.get("stage") or "",
+                                                   t.get("stage") or ""))
         event = _TIMELINE_EVENT_NAMES.get(kind) or t.get("label") or ""
         w.writerow([_csv_cell(v) for v in [
             invoice.get("id"), (t.get("at") or "")[:10], event,
