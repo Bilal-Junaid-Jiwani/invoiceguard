@@ -39,6 +39,21 @@ failed day1 (invoice #2): email send failed: 421 transient failure from relay �
 
 Nothing is recorded for a failed invoice (no `dunning_events` row, no status flip), so the stage is simply retried on the next run, and every other overdue invoice still gets its stage.
 
+## Dry run (`--dry-run`, v0.52.0)
+
+`check-due` sends real emails and records each stage, so before v0.52.0 there was no way to see what a run would do — an operator wiring up cron, or editing a template, had to either send real dunning or trust the config. `--dry-run` previews the run instead:
+
+```bash
+invoiceguard check-due --dry-run
+would send day1 to billing@acme.test (invoice #4)
+skipped day7 (invoice #3): client has no email on file — add one with `invoiceguard client set-email`
+dry run: 1 stage(s) would be sent — nothing sent, nothing recorded
+```
+
+It picks the same stages, renders the same templates, and reports the same skips — but sends nothing, records nothing, and flips no invoice to `overdue`, so the stages go out on the next real run exactly as if the preview had never happened. A day-15 run also previews the SMS/WhatsApp escalation (`+ would send sms message to +15551234567`) when messaging is configured and the client has a phone; no such line appears when the message was already sent for that stage. It needs no SMTP configuration, so it also previews the first run before SMTP is set up. The templates are still rendered, so a missing or broken template fails loudly in a dry run too — the preview doubles as a config check before the first real run.
+
+It cannot catch delivery failures — a bad SMTP password, a rejected recipient, or a Twilio failure still surface only on the live run, isolated per invoice as above.
+
 ## Per-client dunning policies (v0.7.0)
 
 The first slice of agency mode: each client can have its own stage thresholds. A positive number sets a custom days-overdue threshold, `0` disables the stage for that client, and omitting a flag (or `--reset`) keeps the global default (1 / 7 / 15):

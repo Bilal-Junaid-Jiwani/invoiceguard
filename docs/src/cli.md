@@ -131,10 +131,12 @@ invoiceguard invoice report [--as-of 2026-10-08] [--freelancer 1] [--csv invoice
 ## `check-due`
 
 ```bash
-invoiceguard check-due
+invoiceguard check-due [--dry-run]
 ```
 
 Scans for overdue invoices (`sent`/`overdue` status, due date in the past) and sends the next dunning stage. Refuses to run until SMTP is configured. Meant for cron — see [Dunning engine](dunning.html).
+
+`--dry-run` (v0.52.0) previews the run instead of sending it: one `would send <stage> to <email> (invoice #N)` line per stage, with a `+ would send <channel> message to <phone>` line when the day-15 SMS/WhatsApp escalation would also go out, the same `skipped ...` lines for email-less clients and all-stages-disabled policies, and a closing `dry run: N stage(s) would be sent — nothing sent, nothing recorded` line. It sends nothing, records nothing, flips no invoice to overdue — the stages go out on the next real run exactly as if the preview had never happened — and it needs no SMTP configuration, so it also previews the first run before SMTP is set up. The templates are still rendered, so a missing or broken template fails loudly in a dry run too.
 
 ## `dashboard`
 

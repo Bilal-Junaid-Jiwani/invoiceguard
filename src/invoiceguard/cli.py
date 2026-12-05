@@ -2278,22 +2278,36 @@ def invoice_report(as_of, freelancer_id, csv_path, payments_csv_path):
 
 # -- dunning ---------------------------------------------------------------
 @cli.command("check-due")
-def check_due_cmd():
-    """Scan for overdue invoices and send the next dunning stage."""
+@click.option("--dry-run", is_flag=True, default=False,
+              help="Preview what would be sent — sends nothing, "
+                   "records nothing")
+def check_due_cmd(dry_run):
+    """Scan for overdue invoices and send the next dunning stage.
+
+    With --dry-run, print what would be sent (same stages, same
+    skips, same subjects) without sending any email or message and
+    without recording anything — the stages go out on the next real
+    run. A dry run needs no SMTP configuration, so it also previews
+    the first run before SMTP is set up.
+    """
     db = _db()
     cfg = load_config()
     smtp_cfg = cfg.get("smtp") or {}
-    if not smtp_cfg.get("host") or "example.com" in str(smtp_cfg.get("host")):
+    if not dry_run and (not smtp_cfg.get("host")
+                        or "example.com" in str(smtp_cfg.get("host"))):
         db.close()
         raise click.ClickException(
             "SMTP is not configured — set smtp.host etc. in "
             f"{config_path()} first."
         )
     msg_cfg = messaging_from_config(cfg)
-    results = check_due(db, smtp_cfg, messaging_cfg=msg_cfg)
+    results = check_due(db, smtp_cfg, messaging_cfg=msg_cfg,
+                        dry_run=dry_run)
     db.close()
     if not results:
-        click.echo("nothing due — no emails sent")
+        click.echo("nothing due — no emails sent" if not dry_run
+                   else "nothing due — nothing would be sent")
+    sendable = 0
     for r in results:
         if r.get("skipped"):
             click.echo(f"skipped {r['stage'] or 'dunning'} "
@@ -2304,6 +2318,14 @@ def check_due_cmd():
             click.echo(f"failed {r['stage']} (invoice #{r['invoice_id']}): "
                        f"{r['send_error']}")
             continue
+        if dry_run:
+            click.echo(f"would send {r['stage']} to {r['to']} "
+                       f"(invoice #{r['invoice_id']})")
+            if r.get("message_to"):
+                click.echo(f"  + would send {r['message_channel']} message "
+                           f"to {r['message_to']}")
+            sendable += 1
+            continue
         click.echo(f"sent {r['stage']} to {r['to']} "
                    f"(invoice #{r['invoice_id']})")
         if r.get("message_to"):
@@ -2311,6 +2333,9 @@ def check_due_cmd():
                        f"{r['message_to']}")
         elif r.get("message_error"):
             click.echo(f"  ! message failed: {r['message_error']}")
+    if dry_run and sendable:
+        click.echo(f"dry run: {sendable} stage(s) would be sent — "
+                   f"nothing sent, nothing recorded")
 
 
 # -- dashboard -------------------------------------------------------------

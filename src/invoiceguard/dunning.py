@@ -85,8 +85,19 @@ def stage_for(days_overdue: int, sent: set[str],
 
 def check_due(db: DB, smtp_cfg: dict,
               templates_dir_: Path | None = None,
-              messaging_cfg: dict | None = None) -> list[dict]:
+              messaging_cfg: dict | None = None,
+              dry_run: bool = False) -> list[dict]:
     """Send due dunning emails. Returns a list of what was sent.
+
+    With dry_run=True, nothing is sent and nothing is recorded: the
+    same stages are picked, the same templates rendered (so a broken
+    template still fails loudly), the same skips reported — but no
+    email or message goes out, no dunning_events row is written, and
+    the invoice status is untouched, so the stage goes out on the
+    next real run exactly as if the preview had never happened.
+    Dry-run results carry "dry_run": True; a message that would go
+    out is reported under "message_channel" / "message_to" like a
+    sent one, so the preview shows the whole run.
 
     Invoices whose client has no email on file are skipped — the stage
     is reported in the result dict with a "skipped" reason instead of
@@ -176,6 +187,32 @@ def check_due(db: DB, smtp_cfg: dict,
         # re-applies the same cleanup as a final guard).
         body = to_plain_text(render_template(template_path, context))
         subject = SUBJECTS[stage].format(**context)
+
+        if dry_run:
+            # Preview only: the stage, subject, and body are all
+            # computed (a missing or broken template still fails
+            # above, exactly like the live run), but nothing is sent
+            # and nothing is recorded — the stage goes out on the
+            # next real run, exactly as if this run had never
+            # happened. A message that would go out is reported the
+            # same way a sent one is, so the preview shows the
+            # whole run.
+            result = {
+                "invoice_id": inv["id"],
+                "stage": stage,
+                "to": inv["client_email"],
+                "subject": subject,
+                "dry_run": True,
+            }
+            if (stage in MESSAGE_STAGES
+                    and messaging_configured(messaging_cfg)
+                    and inv.get("client_phone")):
+                channel = message_channel(messaging_cfg)
+                if not db.message_sent(inv["id"], stage, channel):
+                    result["message_channel"] = channel
+                    result["message_to"] = inv["client_phone"]
+            results.append(result)
+            continue
 
         # Per-invoice delivery isolation: a send failure for this invoice
         # (transient SMTP error, bad relay, ...) must not abort the whole

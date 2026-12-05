@@ -109,6 +109,8 @@
 </li>
 <li><a href="#failed-sends-are-isolated">Failed sends are isolated</a>
 </li>
+<li><a href="#dry-run---dry-run-v0520">Dry run (--dry-run, v0.52.0)</a>
+</li>
 <li><a href="#per-client-dunning-policies-v070">Per-client dunning policies (v0.7.0)</a>
 </li>
 <li><a href="#cron-setup">Cron setup</a>
@@ -138,6 +140,15 @@
 <pre class="codeblock" data-lang="bash"><code>failed day1 (invoice #2): email send failed: 421 transient failure from relay — stage not recorded, will retry next run
 </code></pre>
 <p>Nothing is recorded for a failed invoice (no <code>dunning_events</code> row, no status flip), so the stage is simply retried on the next run, and every other overdue invoice still gets its stage.</p>
+<h2 id="dry-run---dry-run-v0520">Dry run (<code>--dry-run</code>, v0.52.0)</h2>
+<p><code>check-due</code> sends real emails and records each stage, so before v0.52.0 there was no way to see what a run would do — an operator wiring up cron, or editing a template, had to either send real dunning or trust the config. <code>--dry-run</code> previews the run instead:</p>
+<pre class="codeblock" data-lang="bash"><code>invoiceguard check-due --dry-run
+would send day1 to billing@acme.test (invoice #4)
+skipped day7 (invoice #3): client has no email on file — add one with `invoiceguard client set-email`
+dry run: 1 stage(s) would be sent — nothing sent, nothing recorded
+</code></pre>
+<p>It picks the same stages, renders the same templates, and reports the same skips — but sends nothing, records nothing, and flips no invoice to <code>overdue</code>, so the stages go out on the next real run exactly as if the preview had never happened. A day-15 run also previews the SMS/WhatsApp escalation (<code>+ would send sms message to +15551234567</code>) when messaging is configured and the client has a phone; no such line appears when the message was already sent for that stage. It needs no SMTP configuration, so it also previews the first run before SMTP is set up. The templates are still rendered, so a missing or broken template fails loudly in a dry run too — the preview doubles as a config check before the first real run.</p>
+<p>It cannot catch delivery failures — a bad SMTP password, a rejected recipient, or a Twilio failure still surface only on the live run, isolated per invoice as above.</p>
 <h2 id="per-client-dunning-policies-v070">Per-client dunning policies (v0.7.0)</h2>
 <p>The first slice of agency mode: each client can have its own stage thresholds. A positive number sets a custom days-overdue threshold, <code>0</code> disables the stage for that client, and omitting a flag (or <code>--reset</code>) keeps the global default (1 / 7 / 15):</p>
 <pre class="codeblock" data-lang="bash"><code>invoiceguard client set-dunning-policy 4 --day1 3 --day7 10 --day15 20
@@ -195,6 +206,8 @@ invoiceguard client set-dunning-policy 4 --reset       # back to the global defa
 <li><a href="#skipped-invoices">Skipped invoices</a>
 </li>
 <li><a href="#failed-sends-are-isolated">Failed sends are isolated</a>
+</li>
+<li><a href="#dry-run---dry-run-v0520">Dry run (--dry-run, v0.52.0)</a>
 </li>
 <li><a href="#per-client-dunning-policies-v070">Per-client dunning policies (v0.7.0)</a>
 </li>
