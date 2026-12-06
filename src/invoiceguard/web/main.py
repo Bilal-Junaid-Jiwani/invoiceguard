@@ -29,6 +29,8 @@ Routes:
     GET  /invoices.csv     the same invoice list as a CSV download
                            (same ?status= filter and ?as_of= projection,
                            plus per-invoice payout timing columns)
+    GET  /payouts.csv      the index page's Payouts section as a CSV
+                           download (same ?as_of= projection)
     GET  /invoices/{id}    invoice detail + timeline (same ?as_of=)
     GET  /invoices/{id}.csv  the same invoice's full record as a CSV
     GET  /invoices/{id}/timeline.csv  the detail page's timeline as a
@@ -62,6 +64,7 @@ from ..late_fees import late_fee_summary
 from ..reports import (
     agency_summary,
     dashboard_invoices_csv,
+    dashboard_payouts_csv,
     invoice_detail_csv,
     invoice_payments_csv,
     invoice_timeline_csv,
@@ -186,7 +189,8 @@ async def _dashboard_token_cookie(request: Request, call_next):
     response = await call_next(request)
     if (response.status_code < 400
             and (request.url.path == "/"
-                 or request.url.path.startswith("/invoices"))):
+                 or request.url.path.startswith("/invoices")
+                 or request.url.path == "/payouts.csv")):
         token = dashboard_token()
         presented = request.query_params.get("token")
         if token and presented and hmac.compare_digest(
@@ -271,6 +275,34 @@ def invoices_csv(status: str | None = Query(default=None),
         content=text, media_type="text/csv",
         headers={"Content-Disposition":
                  'attachment; filename="invoiceguard-invoices.csv"'})
+
+
+@app.get("/payouts.csv", dependencies=[Depends(require_dashboard_token)])
+def payouts_csv(as_of: str | None = Query(default=None)):
+    """The dashboard index's Payouts section as a CSV download.
+
+    The same per-freelancer payout-timing rows the index page prints
+    — one row per roster freelancer with a timing entry, in the same
+    roster order — as a spreadsheet through
+    `reports.dashboard_payouts_csv()`: the freelancer, the rollup
+    status (due / overdue / upcoming / settled / no schedule), the
+    number of currencies sharing that status, and the date it refers
+    to — the missed run date when overdue, the next payout date when
+    due or upcoming, empty for settled / no schedule — projected
+    with `?as_of=` (default: today). The page's timing phrase
+    ("payout due (2 currencies, next payout 2026-12-09)") is split
+    into those three columns so the file stays machine-usable.
+    Token-gated exactly like the index page itself. An invalid as-of
+    is a 400, matching the index page. An empty roster exports a
+    header-only CSV. Read-only.
+    """
+    as_of = _parse_as_of(as_of)
+    rows = _dashboard_payouts(as_of)["rows"]
+    text = dashboard_payouts_csv(rows)
+    return Response(
+        content=text, media_type="text/csv",
+        headers={"Content-Disposition":
+                 'attachment; filename="invoiceguard-payouts.csv"'})
 
 
 @app.get("/invoices/{invoice_id}.csv",
@@ -459,6 +491,12 @@ def _dashboard_payouts(as_of: str | None = None,
             "status": entry.get("payout_status"),
             "status_class": _STATUS_CLASS.get(entry.get("payout_status"), ""),
             "text": text,
+            # Raw timing fields for the /payouts.csv export — the page
+            # prints `text` and ignores these; the CSV splits the
+            # phrase into status / currency count / date columns.
+            "payout_currencies": entry.get("payout_currencies"),
+            "missed_payout_date": entry.get("missed_payout_date"),
+            "next_payout_date": entry.get("next_payout_date"),
         })
     today_url = f"/?status={status}" if status else "/"
     return {"has_freelancers": bool(roster), "rows": rows,

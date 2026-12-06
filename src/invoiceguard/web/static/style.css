@@ -58,6 +58,7 @@ code { font-family: var(--mono); font-size: 0.85em; color: var(--muted); }
 .payouts-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
 .payouts-head h2 { margin: 0; font-size: 15.5px; letter-spacing: -0.01em; }
 .payouts-head span { font-size: 12.5px; }
+.payouts-head .payouts-csv { margin-left: auto; }
 .payout-row { display: flex; justify-content: space-between; gap: 12px;
   padding: 8px 0; font-size: 14px; }
 .payout-row + .payout-row { border-top: 1px solid var(--border-soft); }

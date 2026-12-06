@@ -368,6 +368,52 @@ def dashboard_invoices_csv(rows: list[dict],
     return buf.getvalue()
 
 
+DASHBOARD_PAYOUTS_CSV_COLUMNS = [
+    "freelancer", "payout_status", "payout_currencies", "payout_date",
+]
+
+
+def dashboard_payouts_csv(rows: list[dict]) -> str:
+    """The dashboard index's Payouts section as CSV — one row per
+    per-freelancer payout-timing row, in the same roster order the
+    page prints them.
+
+    *rows* are the web dashboard's `_dashboard_payouts()` rows (dicts
+    with the freelancer's name, the rollup payout status, the
+    currency count sharing that status, and the missed / next payout
+    dates). The columns mirror what the Payouts section prints: the
+    freelancer's name and the timing — but the page's phrase
+    ("payout due (2 currencies, next payout 2026-12-09)") is split
+    into machine-usable columns, like the other CSV exports: the
+    status (due / overdue / upcoming / settled / no schedule) in
+    ``payout_status``, the number of currencies sharing that status
+    in ``payout_currencies``, and the date it refers to in
+    ``payout_date`` — the missed run date when overdue, the next
+    payout date when due or upcoming, empty for settled / no
+    schedule (see `_payout_date_for`). A freelancer whose currencies
+    disagree (some settled, some unscheduled) has no row on the page
+    and none here either, rather than a misleading status — the page
+    omits the row and the export follows it. An empty roster exports
+    a header-only CSV.
+
+    Free-text cells (freelancer names) are neutralized against CSV
+    formula injection (see `_csv_cell`). Read-only.
+    """
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(DASHBOARD_PAYOUTS_CSV_COLUMNS)
+    for r in rows:
+        status = r.get("status") or ""
+        w.writerow([_csv_cell(v) for v in [
+            r.get("name") or "",
+            status,
+            ("" if r.get("payout_currencies") is None
+             else r["payout_currencies"]),
+            _payout_date_for(status, r),
+        ]])
+    return buf.getvalue()
+
+
 INVOICE_DETAIL_CSV_COLUMNS = [
     "invoice_id", "client", "client_email", "project", "kind", "status",
     "paid_late", "amount", "currency", "paid", "outstanding",

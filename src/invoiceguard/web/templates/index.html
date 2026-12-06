@@ -29,6 +29,7 @@
     <h2>Payouts</h2>
     {% if payouts.as_of %}<span class="muted">payout timing as of {{ payouts.as_of }} · <a href="{{ payouts.today_url }}">back to today</a></span>
     {% else %}<span class="muted">payout timing as of today</span>{% endif %}
+    <a class="filter payouts-csv" href="/payouts.csv{% if payouts.as_of %}?as_of={{ payouts.as_of }}{% endif %}" download>Download CSV</a>
   </div>
   {% if payouts.rows %}
   {% for p in payouts.rows %}
