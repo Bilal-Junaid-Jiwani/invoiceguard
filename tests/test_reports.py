@@ -137,7 +137,7 @@ def test_invoices_csv_rows(db, sample_project):
                        "status", "currency", "amount", "paid",
                        "outstanding", "late_fees", "total_due",
                        "due_date", "days_overdue", "freelancer",
-                       "payout_status", "payout_date"]
+                       "payout_status", "payout_date", "bucket"]
     assert len(rows) == 2
     r = rows[1]
     assert r[0] == str(mid) and r[1] == "Acme Corp"
@@ -145,6 +145,8 @@ def test_invoices_csv_rows(db, sample_project):
     assert r[11] == "2026-09-20" and r[12] == "18"
     # Unassigned invoice: no timing to join, so both cells are empty.
     assert r[14] == "" and r[15] == ""
+    # 18 days overdue lands in the 1-30 bucket.
+    assert r[16] == "1-30"
 
 
 def test_payments_csv_covers_paid_invoices_too(db, sample_project):

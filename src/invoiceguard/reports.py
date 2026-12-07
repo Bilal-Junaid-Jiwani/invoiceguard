@@ -174,7 +174,7 @@ INVOICE_CSV_COLUMNS = [
     "invoice_id", "client", "project", "kind", "status", "currency",
     "amount", "paid", "outstanding", "late_fees", "total_due",
     "due_date", "days_overdue", "freelancer",
-    "payout_status", "payout_date",
+    "payout_status", "payout_date", "bucket",
 ]
 
 
@@ -194,7 +194,10 @@ def invoices_csv(rows: list[dict], timing: dict | None = None) -> str:
     invoices and freelancers with no timing entry carry empty cells
     rather than a misleading status. Without ``timing`` both columns
     stay empty, so a bare ``invoices_csv(rows)`` call is unchanged
-    apart from the two new (empty) columns.
+    apart from the two new (empty) columns. The trailing ``bucket``
+    column carries the row's aging bucket (``current`` / ``1-30`` /
+    ``31-60`` / ``61-90`` / ``90+``), the same bucket the text
+    report's aging section counts the invoice under.
     """
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
@@ -219,6 +222,81 @@ def invoices_csv(rows: list[dict], timing: dict | None = None) -> str:
             "" if r["days_overdue"] is None else r["days_overdue"],
             r.get("freelancer_name") or "",
             status, payout_date,
+            r["bucket"],
+        ]])
+    return buf.getvalue()
+
+
+INVOICE_REPORT_SUMMARY_CSV_COLUMNS = [
+    "section", "currency", "label", "count",
+    "outstanding", "fees", "total_due",
+    "payout_status", "payout_date",
+]
+
+
+def invoice_report_summary_csv(report: dict,
+                               timing: dict | None = None) -> str:
+    """The `invoice report` aggregates as CSV — aging buckets, per-client
+    and per-freelancer totals, the three sections the text report prints
+    that `--csv` never carried.
+
+    One row per aggregate, in the same order the text report prints
+    them: per currency (sorted), every aging bucket in display order —
+    including zero-count buckets — then the currency totals line
+    (label ``total``); then the by-client rows in total-due-desc order,
+    then the by-freelancer rows in the same order. Money is plain
+    decimal strings (see `_units`); the count is the invoice count.
+
+    Pass the same per-(freelancer, currency) agency-summary timing
+    map the text report joins onto its "by freelancer" lines and each
+    by-freelancer row also carries that freelancer's payout timing:
+    the status (due / overdue / upcoming / settled / no schedule) in
+    ``payout_status`` and the date it refers to in ``payout_date`` —
+    the missed run date when overdue, the next payout date when due
+    or upcoming, empty for settled / no schedule (see
+    `_payout_date_for`). The "unassigned" group and freelancers with
+    no timing entry carry empty cells rather than a misleading status;
+    aging and by-client rows carry empty timing cells (the timing
+    belongs to a freelancer, not to a bucket or a client). Without
+    ``timing`` the by-freelancer timing cells stay empty. Free-text
+    labels (client / freelancer names) are neutralized against CSV
+    formula injection (see `_csv_cell`). An empty book exports a
+    header-only CSV. Read-only.
+    """
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(INVOICE_REPORT_SUMMARY_CSV_COLUMNS)
+    for cur in sorted(report["buckets"]):
+        for b in report["buckets"][cur]:
+            w.writerow([_csv_cell(v) for v in [
+                "aging", cur, b["label"], b["count"],
+                _units(b["outstanding_cents"]), _units(b["fees_cents"]),
+                _units(b["total_cents"]), "", "",
+            ]])
+        t = report["totals"][cur]
+        w.writerow([_csv_cell(v) for v in [
+            "aging", cur, "total", t["count"],
+            _units(t["outstanding_cents"]), _units(t["fees_cents"]),
+            _units(t["total_cents"]), "", "",
+        ]])
+    for c in report["by_client"]:
+        w.writerow([_csv_cell(v) for v in [
+            "by_client", c["currency"], c["client_name"], c["count"],
+            _units(c["outstanding_cents"]), _units(c["fees_cents"]),
+            _units(c["total_cents"]), "", "",
+        ]])
+    for f in report["by_freelancer"]:
+        status = ""
+        payout_date = ""
+        if timing is not None:
+            t = timing.get((f.get("freelancer_id"), f["currency"]), {})
+            status = t.get("payout_status") or ""
+            payout_date = _payout_date_for(status, t)
+        w.writerow([_csv_cell(v) for v in [
+            "by_freelancer", f["currency"], f["freelancer_name"],
+            f["count"],
+            _units(f["outstanding_cents"]), _units(f["fees_cents"]),
+            _units(f["total_cents"]), status, payout_date,
         ]])
     return buf.getvalue()
 

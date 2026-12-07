@@ -26,6 +26,7 @@ from .reports import (agency_summary, agency_summary_csv,
                       freelancer_show_invoices_csv,
                       freelancer_show_payouts_csv,
                       invoice_list_csv,
+                      invoice_report_summary_csv,
                       invoices_csv, late_fees_csv, next_payout_date, payments_csv,
                       pay_run_csv, payout_due, payout_overdue,
                       payout_schedule, payout_schedule_csv,
@@ -2117,7 +2118,13 @@ def invoice_notify(invoice_id, channel, dry_run):
               metavar="PATH",
               help="Also write the full payment ledger as CSV to PATH "
                    "('-' prints it instead of the text report)")
-def invoice_report(as_of, freelancer_id, csv_path, payments_csv_path):
+@click.option("--summary-csv", "summary_csv_path", default=None,
+              metavar="PATH",
+              help="Also write the report aggregates (aging buckets, "
+                   "per-client and per-freelancer totals) as CSV to PATH "
+                   "('-' prints it instead of the text report)")
+def invoice_report(as_of, freelancer_id, csv_path, payments_csv_path,
+                   summary_csv_path):
     """Read-only receivables report: who owes what, and how late.
 
     Aging buckets, per-client and per-freelancer totals, and accrued
@@ -2132,13 +2139,18 @@ def invoice_report(as_of, freelancer_id, csv_path, payments_csv_path):
     The "unassigned" line carries no timing phrase. The `--csv` and
     `--payments-csv` exports carry the same timing on each row
     (`payout_status` / `payout_date` columns, joined through the
-    invoice's attribution and currency). Never sends
+    invoice's attribution and currency). The `--summary-csv` export
+    carries the report's aggregates instead of its rows: one row per
+    aging bucket (including zero-count buckets) plus the totals line,
+    then one row per client and one per freelancer, with the same
+    payout timing on the by-freelancer rows. Never sends
     anything and never changes invoice state.
     """
-    if csv_path == "-" and payments_csv_path == "-":
+    if sum(p == "-" for p in
+           (csv_path, payments_csv_path, summary_csv_path)) > 1:
         raise click.ClickException(
             "only one CSV can be printed to stdout — "
-            "give the other a file path")
+            "give the others a file path")
     if as_of:
         try:
             date.fromisoformat(as_of[:10])
@@ -2163,6 +2175,8 @@ def invoice_report(as_of, freelancer_id, csv_path, payments_csv_path):
         raise click.ClickException(str(e))
     inv_csv = invoices_csv(report["rows"], timing=timing) if csv_path else None
     pay_csv = payments_csv(db, timing=timing) if payments_csv_path else None
+    sum_csv = (invoice_report_summary_csv(report, timing=timing)
+               if summary_csv_path else None)
     db.close()
 
     notes = []
@@ -2179,6 +2193,12 @@ def invoice_report(as_of, freelancer_id, csv_path, payments_csv_path):
         Path(payments_csv_path).write_text(pay_csv, encoding="utf-8")
         notes.append(f"wrote payments CSV: {payments_csv_path} "
                      f"({pay_csv.count(chr(10)) - 1} rows)")
+    if summary_csv_path == "-":
+        stdout_csv = sum_csv
+    elif summary_csv_path:
+        Path(summary_csv_path).write_text(sum_csv, encoding="utf-8")
+        notes.append(f"wrote report summary CSV: {summary_csv_path} "
+                     f"({sum_csv.count(chr(10)) - 1} rows)")
     if stdout_csv is not None:
         for n in notes:
             click.echo(n, err=True)
