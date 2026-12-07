@@ -361,11 +361,23 @@
   "description": "InvoiceGuard release history — newest first, no fluff.",
   "headings": [
    {
+    "id": "0540---2026-12-07",
+    "text": "[0.54.0] - 2026-12-07"
+   },
+   {
+    "id": "added",
+    "text": "Added"
+   },
+   {
+    "id": "honest-scope-0540",
+    "text": "Honest scope (0.54.0)"
+   },
+   {
     "id": "0530---2026-12-06",
     "text": "[0.53.0] - 2026-12-06"
    },
    {
-    "id": "added",
+    "id": "added-2",
     "text": "Added"
    },
    {
@@ -377,7 +389,7 @@
     "text": "[0.52.0] - 2026-12-05"
    },
    {
-    "id": "added-2",
+    "id": "added-3",
     "text": "Added"
    },
    {
@@ -389,7 +401,7 @@
     "text": "[0.51.0] - 2026-12-04"
    },
    {
-    "id": "added-3",
+    "id": "added-4",
     "text": "Added"
    },
    {
@@ -401,7 +413,7 @@
     "text": "[0.50.0] - 2026-12-03"
    },
    {
-    "id": "added-4",
+    "id": "added-5",
     "text": "Added"
    },
    {
@@ -413,7 +425,7 @@
     "text": "[0.49.0] - 2026-12-02"
    },
    {
-    "id": "added-5",
+    "id": "added-6",
     "text": "Added"
    },
    {
@@ -429,7 +441,7 @@
     "text": "[0.48.0] - 2026-12-01"
    },
    {
-    "id": "added-6",
+    "id": "added-7",
     "text": "Added"
    },
    {
@@ -441,7 +453,7 @@
     "text": "[0.47.0] - 2026-11-30"
    },
    {
-    "id": "added-7",
+    "id": "added-8",
     "text": "Added"
    },
    {
@@ -453,7 +465,7 @@
     "text": "[0.46.0] - 2026-11-29"
    },
    {
-    "id": "added-8",
+    "id": "added-9",
     "text": "Added"
    },
    {
@@ -465,7 +477,7 @@
     "text": "[0.45.0] - 2026-11-28"
    },
    {
-    "id": "added-9",
+    "id": "added-10",
     "text": "Added"
    },
    {
@@ -477,7 +489,7 @@
     "text": "[0.44.0] - 2026-11-27"
    },
    {
-    "id": "added-10",
+    "id": "added-11",
     "text": "Added"
    },
    {
@@ -489,7 +501,7 @@
     "text": "[0.43.0] - 2026-11-26"
    },
    {
-    "id": "added-11",
+    "id": "added-12",
     "text": "Added"
    },
    {
@@ -501,7 +513,7 @@
     "text": "[0.42.0] - 2026-11-25"
    },
    {
-    "id": "added-12",
+    "id": "added-13",
     "text": "Added"
    },
    {
@@ -513,7 +525,7 @@
     "text": "[0.41.1] - 2026-11-24"
    },
    {
-    "id": "added-13",
+    "id": "added-14",
     "text": "Added"
    },
    {
@@ -529,7 +541,7 @@
     "text": "Fixed"
    },
    {
-    "id": "added-14",
+    "id": "added-15",
     "text": "Added"
    },
    {
@@ -541,7 +553,7 @@
     "text": "[0.40.0] - 2026-11-23"
    },
    {
-    "id": "added-15",
+    "id": "added-16",
     "text": "Added"
    },
    {
@@ -553,7 +565,7 @@
     "text": "[0.39.0] - 2026-11-22"
    },
    {
-    "id": "added-16",
+    "id": "added-17",
     "text": "Added"
    },
    {
@@ -565,7 +577,7 @@
     "text": "[0.38.0] - 2026-11-21"
    },
    {
-    "id": "added-17",
+    "id": "added-18",
     "text": "Added"
    },
    {
@@ -577,7 +589,7 @@
     "text": "[0.37.0] - 2026-11-20"
    },
    {
-    "id": "added-18",
+    "id": "added-19",
     "text": "Added"
    },
    {
@@ -593,7 +605,7 @@
     "text": "[0.36.0] - 2026-11-19"
    },
    {
-    "id": "added-19",
+    "id": "added-20",
     "text": "Added"
    },
    {
@@ -605,7 +617,7 @@
     "text": "[0.35.0] - 2026-11-18"
    },
    {
-    "id": "added-20",
+    "id": "added-21",
     "text": "Added"
    },
    {
@@ -617,7 +629,7 @@
     "text": "[0.34.0] - 2026-11-17"
    },
    {
-    "id": "added-21",
+    "id": "added-22",
     "text": "Added"
    },
    {
@@ -629,7 +641,7 @@
     "text": "[0.33.0] - 2026-11-16"
    },
    {
-    "id": "added-22",
+    "id": "added-23",
     "text": "Added"
    },
    {
@@ -641,7 +653,7 @@
     "text": "[0.32.0] - 2026-11-15"
    },
    {
-    "id": "added-23",
+    "id": "added-24",
     "text": "Added"
    },
    {
@@ -653,7 +665,7 @@
     "text": "[0.31.0] - 2026-11-14"
    },
    {
-    "id": "added-24",
+    "id": "added-25",
     "text": "Added"
    },
    {
@@ -665,7 +677,7 @@
     "text": "[0.30.0] - 2026-11-13"
    },
    {
-    "id": "added-25",
+    "id": "added-26",
     "text": "Added"
    },
    {
@@ -677,7 +689,7 @@
     "text": "[0.29.0] - 2026-11-12"
    },
    {
-    "id": "added-26",
+    "id": "added-27",
     "text": "Added"
    },
    {
@@ -689,7 +701,7 @@
     "text": "[0.28.0] - 2026-11-11"
    },
    {
-    "id": "added-27",
+    "id": "added-28",
     "text": "Added"
    },
    {
@@ -701,7 +713,7 @@
     "text": "[0.27.0] - 2026-11-10"
    },
    {
-    "id": "added-28",
+    "id": "added-29",
     "text": "Added"
    },
    {
@@ -713,7 +725,7 @@
     "text": "[0.26.0] - 2026-11-09"
    },
    {
-    "id": "added-29",
+    "id": "added-30",
     "text": "Added"
    },
    {
@@ -733,7 +745,7 @@
     "text": "[0.25.0] - 2026-11-07"
    },
    {
-    "id": "added-30",
+    "id": "added-31",
     "text": "Added"
    },
    {
@@ -745,7 +757,7 @@
     "text": "[0.24.0] - 2026-11-06"
    },
    {
-    "id": "added-31",
+    "id": "added-32",
     "text": "Added"
    },
    {
@@ -757,7 +769,7 @@
     "text": "[0.23.0] - 2026-11-05"
    },
    {
-    "id": "added-32",
+    "id": "added-33",
     "text": "Added"
    },
    {
@@ -769,7 +781,7 @@
     "text": "[0.22.0] - 2026-11-04"
    },
    {
-    "id": "added-33",
+    "id": "added-34",
     "text": "Added"
    },
    {
@@ -781,7 +793,7 @@
     "text": "[0.21.0] - 2026-11-03"
    },
    {
-    "id": "added-34",
+    "id": "added-35",
     "text": "Added"
    },
    {
@@ -793,7 +805,7 @@
     "text": "[0.20.0] - 2026-11-02"
    },
    {
-    "id": "added-35",
+    "id": "added-36",
     "text": "Added"
    },
    {
@@ -805,7 +817,7 @@
     "text": "[0.19.0] - 2026-11-01"
    },
    {
-    "id": "added-36",
+    "id": "added-37",
     "text": "Added"
    },
    {
@@ -817,7 +829,7 @@
     "text": "[0.18.0] - 2026-10-31"
    },
    {
-    "id": "added-37",
+    "id": "added-38",
     "text": "Added"
    },
    {
@@ -829,7 +841,7 @@
     "text": "[0.17.0] - 2026-10-30"
    },
    {
-    "id": "added-38",
+    "id": "added-39",
     "text": "Added"
    },
    {
@@ -841,7 +853,7 @@
     "text": "[0.16.0] - 2026-10-29"
    },
    {
-    "id": "added-39",
+    "id": "added-40",
     "text": "Added"
    },
    {
@@ -853,7 +865,7 @@
     "text": "[0.15.0] - 2026-10-28"
    },
    {
-    "id": "added-40",
+    "id": "added-41",
     "text": "Added"
    },
    {
@@ -865,7 +877,7 @@
     "text": "[0.14.0] - 2026-10-27"
    },
    {
-    "id": "added-41",
+    "id": "added-42",
     "text": "Added"
    },
    {
@@ -877,7 +889,7 @@
     "text": "[0.13.0] - 2026-10-26"
    },
    {
-    "id": "added-42",
+    "id": "added-43",
     "text": "Added"
    },
    {
@@ -889,7 +901,7 @@
     "text": "[0.12.0] - 2026-10-25"
    },
    {
-    "id": "added-43",
+    "id": "added-44",
     "text": "Added"
    },
    {
@@ -901,7 +913,7 @@
     "text": "[0.11.0] - 2026-10-24"
    },
    {
-    "id": "added-44",
+    "id": "added-45",
     "text": "Added"
    },
    {
@@ -913,7 +925,7 @@
     "text": "[0.10.0] - 2026-10-23"
    },
    {
-    "id": "added-45",
+    "id": "added-46",
     "text": "Added"
    },
    {
@@ -925,7 +937,7 @@
     "text": "[0.9.0] - 2026-10-22"
    },
    {
-    "id": "added-46",
+    "id": "added-47",
     "text": "Added"
    },
    {
@@ -941,7 +953,7 @@
     "text": "Fixed"
    },
    {
-    "id": "added-47",
+    "id": "added-48",
     "text": "Added"
    },
    {
@@ -993,7 +1005,7 @@
     "text": "[0.8.0] - 2026-10-16"
    },
    {
-    "id": "added-48",
+    "id": "added-49",
     "text": "Added"
    },
    {
@@ -1013,7 +1025,7 @@
     "text": "[0.7.0] - 2026-10-14"
    },
    {
-    "id": "added-49",
+    "id": "added-50",
     "text": "Added"
    },
    {
@@ -1053,7 +1065,7 @@
     "text": "Fixed"
    },
    {
-    "id": "added-50",
+    "id": "added-51",
     "text": "Added"
    },
    {
@@ -1089,7 +1101,7 @@
     "text": "[0.6.0] - 2026-10-08"
    },
    {
-    "id": "added-51",
+    "id": "added-52",
     "text": "Added"
    },
    {
@@ -1101,7 +1113,7 @@
     "text": "[0.5.0] - 2026-10-07"
    },
    {
-    "id": "added-52",
+    "id": "added-53",
     "text": "Added"
    },
    {
@@ -1113,7 +1125,7 @@
     "text": "[0.4.0] - 2026-10-06"
    },
    {
-    "id": "added-53",
+    "id": "added-54",
     "text": "Added"
    },
    {
@@ -1125,7 +1137,7 @@
     "text": "[0.3.0] - 2026-10-05"
    },
    {
-    "id": "added-54",
+    "id": "added-55",
     "text": "Added"
    },
    {
@@ -1141,7 +1153,7 @@
     "text": "[0.2.0] - 2026-10-04"
    },
    {
-    "id": "added-55",
+    "id": "added-56",
     "text": "Added"
    },
    {
@@ -1153,7 +1165,7 @@
     "text": "[0.1.0] - 2026-10-02"
    },
    {
-    "id": "added-56",
+    "id": "added-57",
     "text": "Added"
    },
    {
@@ -1165,7 +1177,7 @@
     "text": "Honest scope (v1)"
    }
   ],
-  "text": "Every release, newest first. InvoiceGuard follows semver. [0.53.0] - 2026-12-06 Agency-mode slice #46: CSV export for the dashboard Payouts section. Slices #40 and #46–#49 put a CSV export on the dashboard index, the invoice detail page, its timeline, and its payments ledger — but the index page's Payouts section itself, the one whole-book view of who needs paying now, was still HTML-only: the per-freelancer payout timing had to be retyped from the page. This slice adds GET /payouts.csv — the same per-freelancer rollup the section prints, one row per roster freelancer with a timing entry in roster order, as a spreadsheet: the freelancer, the rollup status (due / overdue / upcoming / settled / no schedule), the number of currencies sharing that status, and the date it refers to — the missed run date when overdue, the next payout date when due or upcoming, empty for settled / no schedule — projected with ?as_of= (default: today). The page's timing phrase (\"payout due (2 currencies, next payout 2026-12-09)\") is split into those three columns so the file stays machine-usable. Added GET /payouts.csv — one row per roster freelancer with a timing entry, in the same roster order the Payouts section prints them, with the freelancer, the rollup status, the currency count sharing that status, and the missed/next payout date (empty for settled / no schedule), projected with ?as_of= ; an invalid date is a clean 400, matching the page, and an empty roster exports a header-only CSV. reports.dashboard_payouts_csv() is the library call — it takes the same rows the page prints. A Download CSV link in the section header carries the projection on screen, and a ?token= visit to /payouts.csv now sets the auth cookie like /invoices.csv (the cookie middleware previously only covered / and /invoices* ). Token-gated exactly like the index page. Pinned by a new test file tests/test_dashboard_payouts_csv.py (header + columns matching the section, due/overdue/upcoming/settled/no-schedule timing incl. multi-currency rollup with currency count and earliest missed date, ?as_of= projection, invalid as_of 400, empty-roster header-only export, no-billable freelancer with no row, CSV formula-injection neutralization, dashboard token auth incl. ?token= + cookie flow, Download CSV link carrying the projection, bare library call). Docs: README dashboard row + roadmap + test count, docs/src/dashboard.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt. Honest scope (0.53.0) A view, not a workflow: the export carries the same timing the section prints — it records no payout and changes no schedule, so paying a freelancer still goes through invoiceguard payout record / payout settle . A freelancer whose currencies disagree (some settled, some unscheduled) has no row on the page and none in the file, rather than a misleading status. This also corrects the 0.50.0 note: that release called every read-only view a spreadsheet, but the Payouts section was still HTML-only until now. Multi-freelancer workspaces remain the unshipped half of agency mode. [0.52.0] - 2026-12-05 check-due --dry-run : preview the dunning run without sending anything. Until now check-due sent real emails (and the day-15 SMS/WhatsApp message) and recorded each stage, so there was no way to see what a run would do — an operator wiring up cron, or editing a template, had to either send real dunning or trust the config. A dry run picks the same stages, renders the same templates (so a broken template still fails loudly), and reports the same skips — but sends nothing, records nothing, and flips no invoice to overdue, so the stages go out on the next real run exactly as if the preview had never happened. It needs no SMTP configuration, so it also previews the first run before SMTP is set up. Added invoiceguard check-due [--dry-run] — one would send <stage> to <email> (invoice #N) line per stage the run would send, with a + would send <channel> message to <phone> line when the day-15 "
+  "text": "Every release, newest first. InvoiceGuard follows semver. [0.54.0] - 2026-12-07 Agency-mode slice #47: CSV export for the invoice report aggregates. Slices #31–#46 put a CSV export on every read-only view, and 0.50.0 claimed \"every read-only view in the app that prints facts is now a spreadsheet\" — but that was not literally true for invoice report : its text view prints three aggregate sections no CSV carried (the aging buckets per currency, the by-client totals, and the by-freelancer totals with payout timing), so an accountant handed --csv still had to retype the aging summary. This slice adds --summary-csv PATH — one row per aggregate in the same order the text report prints them: every aging bucket per currency (including zero-count buckets) plus the totals line, then the by-client rows in total-due-desc order, then the by-freelancer rows with the same payout timing the text lines carry. It also completes the per-invoice export: receivables_report() already computed the bucket per row, but invoices_csv() silently dropped it — the per-invoice rows now carry a trailing bucket column. Added invoiceguard invoice report [--summary-csv PATH] — one row per aggregate, with the section ( aging / by_client / by_freelancer ), the currency, the label (bucket label, client name, or freelancer name), the invoice count, and the outstanding / fees / total-due money as plain decimal strings, plus the same payout timing in trailing payout_status / payout_date columns on the by-freelancer rows (the missed run date when overdue, the next payout date when due or upcoming, empty for settled / no schedule and for the \"unassigned\" group), projected with --as-of and composable with --freelancer like the text report; - prints the CSV instead of the text report, a file path writes the file and still prints the text view with a wrote report summary CSV note, and printing two or three CSVs to stdout is a clean error naming the rule. An empty book exports a header-only CSV. reports.invoice_report_summary_csv(report, timing=None) is the library call — it takes the same receivables_report() dict the text report prints. The per-invoice --csv rows gain a trailing bucket column ( current / 1-30 / 31-60 / 61-90 / 90+ ), the same bucket the text report's aging section counts the invoice under. Pinned by a new test file tests/test_invoice_report_summary_csv.py (header + columns, aging rows incl. zero-count buckets and the totals line, multi-currency buckets split per currency, by-client rows in total-due-desc order, by-freelancer rows with due/overdue/upcoming/settled/no-schedule timing incl. the unassigned group with empty cells, --as-of projection, --freelancer filter composing, file + stdout modes, three-CSVs-to-stdout is a clean error, empty book header-only export + no open invoices text, CSV formula-injection neutralization on a hostile client name, bare library call with a hand-built report dict, per-invoice bucket column) plus the updated header assertion in tests/test_freelancers.py . Docs: README report row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt. Honest scope (0.54.0) A view, not a workflow: the export carries the same aggregates the text report prints — it records no payment and changes no schedule, so paying a freelancer still goes through invoiceguard payout record / payout settle . Multi-freelancer workspaces remain the unshipped half of agency mode. [0.53.0] - 2026-12-06 Agency-mode slice #46: CSV export for the dashboard Payouts section. Slices #40 and #46–#49 put a CSV export on the dashboard index, the invoice detail page, its timeline, and its payments ledger — but the index page's Payouts section itself, the one whole-book view of who needs paying now, was still HTML-only: the per-freelancer payout timing had to be retyped from the page. This slice adds GET /payouts.csv — the same per-freelancer rollup the section prints, one row per roster freelancer with a timing entr"
  },
  {
   "url": "roadmap.html",
