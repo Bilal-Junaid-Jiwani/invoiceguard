@@ -20,7 +20,8 @@ from .messaging import (message_channel, messaging_configured,
                         messaging_from_config, normalize_phone,
                         render_message, send_message)
 from .reports import (agency_summary, agency_summary_csv,
-                      agency_summary_totals, client_list_csv,
+                      agency_summary_totals, check_due_csv,
+                      client_list_csv,
                       freelancer_earnings,
                       freelancer_list_csv, freelancer_show_csv,
                       freelancer_show_invoices_csv,
@@ -2301,7 +2302,11 @@ def invoice_report(as_of, freelancer_id, csv_path, payments_csv_path,
 @click.option("--dry-run", is_flag=True, default=False,
               help="Preview what would be sent — sends nothing, "
                    "records nothing")
-def check_due_cmd(dry_run):
+@click.option("--csv", "csv_path", default=None, metavar="PATH",
+              help="Also write the run as a spreadsheet: one row per "
+                   "result (sent / skipped / failed); \"-\" prints it "
+                   "to stdout instead of the text lines")
+def check_due_cmd(dry_run, csv_path):
     """Scan for overdue invoices and send the next dunning stage.
 
     With --dry-run, print what would be sent (same stages, same
@@ -2309,6 +2314,19 @@ def check_due_cmd(dry_run):
     without recording anything — the stages go out on the next real
     run. A dry run needs no SMTP configuration, so it also previews
     the first run before SMTP is set up.
+
+    The `--csv` export writes the same run as a spreadsheet: one row
+    per result in the same order the text lines print them, with the
+    invoice id, the stage (empty when the client has every stage
+    disabled), the outcome (sent / would send / skipped / failed),
+    the recipient and subject, the SMS/WhatsApp channel and phone
+    when the day-15 escalation also went out, and the reason — the
+    skip reason, the send failure, or a message-send failure — in the
+    note column. It composes with `--dry-run`, so the preview is
+    archivable exactly like the live run. `-` prints the CSV to
+    stdout instead of the text lines; a file path writes the file and
+    still prints the text lines with a `wrote check-due CSV` note.
+    An empty run exports a header-only CSV.
     """
     db = _db()
     cfg = load_config()
@@ -2323,7 +2341,13 @@ def check_due_cmd(dry_run):
     msg_cfg = messaging_from_config(cfg)
     results = check_due(db, smtp_cfg, messaging_cfg=msg_cfg,
                         dry_run=dry_run)
+    csv_text = check_due_csv(results, dry_run=dry_run) if csv_path else None
     db.close()
+    if csv_path == "-":
+        click.echo(csv_text, nl=False)
+        return
+    if csv_path:
+        Path(csv_path).write_text(csv_text, encoding="utf-8")
     if not results:
         click.echo("nothing due — no emails sent" if not dry_run
                    else "nothing due — nothing would be sent")
@@ -2356,6 +2380,9 @@ def check_due_cmd(dry_run):
     if dry_run and sendable:
         click.echo(f"dry run: {sendable} stage(s) would be sent — "
                    f"nothing sent, nothing recorded")
+    if csv_path:
+        click.echo(f"wrote check-due CSV: {csv_path} "
+                   f"({len(results)} rows)")
 
 
 # -- dashboard -------------------------------------------------------------

@@ -131,12 +131,14 @@ invoiceguard invoice report [--as-of 2026-10-08] [--freelancer 1] [--csv invoice
 ## `check-due`
 
 ```bash
-invoiceguard check-due [--dry-run]
+invoiceguard check-due [--dry-run] [--csv PATH]
 ```
 
 Scans for overdue invoices (`sent`/`overdue` status, due date in the past) and sends the next dunning stage. Refuses to run until SMTP is configured. Meant for cron — see [Dunning engine](dunning.html).
 
 `--dry-run` (v0.52.0) previews the run instead of sending it: one `would send <stage> to <email> (invoice #N)` line per stage, with a `+ would send <channel> message to <phone>` line when the day-15 SMS/WhatsApp escalation would also go out, the same `skipped ...` lines for email-less clients and all-stages-disabled policies, and a closing `dry run: N stage(s) would be sent — nothing sent, nothing recorded` line. It sends nothing, records nothing, flips no invoice to overdue — the stages go out on the next real run exactly as if the preview had never happened — and it needs no SMTP configuration, so it also previews the first run before SMTP is set up. The templates are still rendered, so a missing or broken template fails loudly in a dry run too.
+
+`--csv PATH` (v0.55.0) writes the same run as a spreadsheet: one row per result in the same order the text lines print them, with the invoice id, the stage (empty when the client has every stage disabled), the outcome (`sent` / `would send` / `skipped` / `failed`), the recipient and subject, the SMS/WhatsApp channel and phone when the day-15 escalation also went out, and the reason — the skip reason, the send failure, or a message-send failure — in the note column. It composes with `--dry-run`, so the preview is archivable exactly like the live run. `-` prints the CSV to stdout instead of the text lines; a file path writes the file and still prints the text lines with a `wrote check-due CSV` note. An empty run exports a header-only CSV.
 
 ## `dashboard`
 

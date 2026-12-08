@@ -54,6 +54,18 @@ It picks the same stages, renders the same templates, and reports the same skips
 
 It cannot catch delivery failures — a bad SMTP password, a rejected recipient, or a Twilio failure still surface only on the live run, isolated per invoice as above.
 
+## CSV export (`--csv`, v0.55.0)
+
+`check-due` is the one command that prints facts — what was sent, what was skipped, what failed — with no spreadsheet form, so before v0.55.0 an operator wiring up cron had no audit artifact of the run beyond the terminal scrollback. `--csv PATH` writes the same run as a spreadsheet:
+
+```bash
+invoiceguard check-due --csv ~/.invoiceguard/dunning-runs.csv
+sent day1 to billing@acme.test (invoice #4)
+wrote check-due CSV: /home/you/.invoiceguard/dunning-runs.csv (1 rows)
+```
+
+One row per result, in the same order the text lines print them: the invoice id, the stage (empty when the client has every stage disabled and no stage was picked), the outcome (`sent` / `would send` on a dry run / `skipped` / `failed`), the recipient, the email subject, the SMS/WhatsApp channel and phone when the day-15 escalation also went out, and the reason in the `note` column — the skip reason, the send failure, or a message-send failure on an otherwise-sent stage (the email went out, so the outcome stays `sent`). It composes with `--dry-run`, so the preview is archivable exactly like the live run. `-` prints the CSV to stdout instead of the text lines; a file path writes the file and still prints the text lines with a `wrote check-due CSV` note. An empty run exports a header-only CSV. `reports.check_due_csv(results, dry_run=False)` is the library call — it takes the same result dicts `dunning.check_due()` returns.
+
 ## Per-client dunning policies (v0.7.0)
 
 The first slice of agency mode: each client can have its own stage thresholds. A positive number sets a custom days-overdue threshold, `0` disables the stage for that client, and omitting a flag (or `--reset`) keeps the global default (1 / 7 / 15):

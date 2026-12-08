@@ -2125,3 +2125,56 @@ def payout_schedule_csv(rows: list[dict],
             status, payout_date,
         ]])
     return buf.getvalue()
+
+
+CHECK_DUE_CSV_COLUMNS = [
+    "invoice_id", "stage", "outcome", "to", "subject",
+    "message_channel", "message_to", "note",
+]
+
+
+def check_due_csv(results: list[dict], dry_run: bool = False) -> str:
+    """One dunning run as CSV — one row per result `check_due()` returns,
+    in the same order the text run prints them.
+
+    The `check-due` run is the one command that prints facts — what was
+    sent, what was skipped, what failed — with no spreadsheet form, so
+    an operator wiring up cron had no audit artifact of the run beyond
+    the terminal scrollback. Each row carries the invoice id, the stage
+    (empty when the client has every stage disabled and no stage was
+    picked), the outcome (``sent`` / ``would send`` on a dry run /
+    ``skipped`` / ``failed``), the recipient, the email subject, the
+    SMS/WhatsApp channel and phone when the day-15 escalation also went
+    out (or would go out on a dry run), and the reason in ``note`` —
+    the skip reason, the send failure, or a message-send failure on an
+    otherwise-sent stage. A dry run exports the same rows with the
+    ``would send`` outcome, so the preview is archivable exactly like
+    the live run.
+
+    Pass ``dry_run=True`` for a preview's rows; a bare
+    ``check_due_csv(results)`` call treats every non-skipped,
+    non-failed row as sent. Free-text cells (recipient, subject, note)
+    are neutralized against CSV formula injection (see `_csv_cell`).
+    No results exports a header-only CSV. Read-only: this only formats
+    the run's results, it never sends or records anything.
+    """
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(CHECK_DUE_CSV_COLUMNS)
+    for r in results:
+        if r.get("skipped"):
+            outcome = "skipped"
+            note = r["skipped"]
+        elif r.get("send_error"):
+            outcome = "failed"
+            note = r["send_error"]
+        else:
+            outcome = "would send" if dry_run else "sent"
+            note = r.get("message_error") or ""
+        w.writerow([_csv_cell(v) for v in [
+            r["invoice_id"], r.get("stage") or "", outcome,
+            r.get("to") or "", r.get("subject") or "",
+            r.get("message_channel") or "", r.get("message_to") or "",
+            note,
+        ]])
+    return buf.getvalue()
