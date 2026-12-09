@@ -79,6 +79,7 @@ tests/test_payout_schedule.py
 tests/test_payout_schedule_csv.py
 tests/test_payout_schedule_timing.py
 tests/test_payout_settle.py
+tests/test_payout_settle_csv.py
 tests/test_payout_settle_due.py
 tests/test_payout_settle_overdue.py
 tests/test_payout_suggest_csv.py

@@ -2178,3 +2178,64 @@ def check_due_csv(results: list[dict], dry_run: bool = False) -> str:
             note,
         ]])
     return buf.getvalue()
+
+
+SETTLE_PAYOUTS_CSV_COLUMNS = [
+    "freelancer_id", "freelancer", "currency", "amount", "payout_id",
+    "paid_date", "method", "outcome", "pay_run_date", "note",
+]
+
+
+def settle_payouts_csv(results: list[dict],
+                       dry_run: bool = False) -> str:
+    """One settle run as CSV — one row per suggestion the run
+    considered, in the same order the text run prints them.
+
+    The settle commands (`payout settle` / `settle-due` /
+    `settle-overdue`) are the last commands that print facts — what
+    was recorded, what would be recorded, what was skipped — with no
+    spreadsheet form, so an operator wiring up cron had no audit
+    artifact of the pay run beyond the terminal scrollback. Each row
+    carries the freelancer, the currency, the amount — the still-due
+    split share in ``amount`` (empty when no split is set and the
+    row was skipped) — the recorded payout's id, paid date, and
+    method (empty on a dry run or a skip), the outcome (``settled`` /
+    ``would settle`` on a dry run / ``skipped``), the pay-run date
+    the row settles — the next payout date for `settle-due`, the
+    missed payout date for `settle-overdue`, empty for `settle` —
+    and the reason in ``note`` (``no split set`` on a skipped row).
+
+    *results* are dicts the settle commands build as they run: each
+    carries ``freelancer_id``, ``freelancer_name``, ``currency``,
+    ``amount_cents`` (None when skipped), ``payout_id`` /
+    ``paid_date`` / ``method`` (None on a dry run or a skip),
+    ``skipped`` (the reason, or None), and ``pay_run_date`` ("" when
+    the command has none). Pass ``dry_run=True`` for a preview's
+    rows; a bare ``settle_payouts_csv(results)`` call treats every
+    non-skipped row as settled. Free-text cells (freelancer name,
+    method, note) are neutralized against CSV formula injection (see
+    `_csv_cell`). No results exports a header-only CSV. Read-only:
+    this only formats the run's results, it never records anything.
+    """
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(SETTLE_PAYOUTS_CSV_COLUMNS)
+    for r in results:
+        if r.get("skipped"):
+            outcome = "skipped"
+            note = r["skipped"]
+        else:
+            outcome = "would settle" if dry_run else "settled"
+            note = ""
+        w.writerow([_csv_cell(v) for v in [
+            r["freelancer_id"], r["freelancer_name"], r["currency"],
+            _units(r["amount_cents"])
+            if r.get("amount_cents") is not None else "",
+            r.get("payout_id") or "",
+            r.get("paid_date") or "",
+            r.get("method") or "",
+            outcome,
+            r.get("pay_run_date") or "",
+            note,
+        ]])
+    return buf.getvalue()

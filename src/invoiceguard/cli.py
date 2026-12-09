@@ -35,7 +35,7 @@ from .reports import (agency_summary, agency_summary_csv,
                       payout_suggestion_timing, payout_suggestions,
                       payout_suggestions_csv, payouts_csv,
                       project_list_csv, project_sign_status_csv,
-                      receivables_report)
+                      receivables_report, settle_payouts_csv)
 from .stripe_links import create_payment_link, default_due_date
 
 TEMPLATE_SOURCE = Path(__file__).resolve().parent / "email_templates"
@@ -80,6 +80,21 @@ def _validate_percent(name: str, value: float) -> float:
 
 def _db() -> DB:
     return DB(db_path())
+
+
+def _csv_stdout(csv_path: str, csv_text: str) -> bool:
+    """Handle a `--csv` path: print the CSV when PATH is "-".
+
+    Returns True when the caller should return immediately (stdout
+    mode: the CSV replaces the text lines); a file path is written
+    and returns False, so the caller still prints its text lines
+    and the `wrote ... CSV` note at the end.
+    """
+    if csv_path == "-":
+        click.echo(csv_text, nl=False)
+        return True
+    Path(csv_path).write_text(csv_text, encoding="utf-8")
+    return False
 
 
 @click.group()
@@ -904,7 +919,12 @@ def payout_suggest(freelancer_id, as_of, csv_path):
               help="Payout date YYYY-MM-DD (default: now)")
 @click.option("--dry-run", is_flag=True, default=False,
               help="Show what would be recorded without writing anything")
-def payout_settle(freelancer_id, currency, method, paid_at, dry_run):
+@click.option("--csv", "csv_path", default=None, metavar="PATH",
+              help="Also write the run as a spreadsheet: one row per "
+                   "suggestion (settled / would settle / skipped); "
+                   "'-' prints it to stdout instead of the text lines")
+def payout_settle(freelancer_id, currency, method, paid_at, dry_run,
+                  csv_path):
     """Record every suggested payout at once.
 
     Slice #6 answered "what do I pay next?" per freelancer per currency;
@@ -916,6 +936,17 @@ def payout_settle(freelancer_id, currency, method, paid_at, dry_run):
     settle, so they are skipped with a count, not guessed at: set a
     split with `freelancer set-split`, or record their amount by hand
     with `payout record`.
+
+    The `--csv` export writes the same run as a spreadsheet: one row
+    per suggestion in the same order the text lines print them, with
+    the freelancer, the currency, the settled amount, the recorded
+    payout's id, paid date, and method (empty on a dry run), the
+    outcome (settled / would settle / skipped), and the skip reason
+    in the note column. It composes with `--dry-run`, so the preview
+    is archivable exactly like the live run. `-` prints the CSV to
+    stdout instead of the text lines; a file path writes the file and
+    still prints the text lines with a `wrote payout settle CSV`
+    note. An empty run exports a header-only CSV.
     """
     db = _db()
     if freelancer_id is not None and not db.get_freelancer(freelancer_id):
@@ -927,21 +958,31 @@ def payout_settle(freelancer_id, currency, method, paid_at, dry_run):
         rows = [r for r in rows if r["currency"] == currency]
     settleable = [r for r in rows if r["suggested_cents"] is not None]
     skipped = len(rows) - len(settleable)
-    if not settleable:
-        db.close()
-        if rows:
-            click.echo(f"no payouts to settle: {skipped} suggestion(s) "
-                       f"need a split first "
-                       f"(`freelancer set-split`) or a manual "
-                       f"`payout record`")
-        else:
-            click.echo("no payouts to settle")
-        return
-    for r in settleable:
+    results = []
+    for r in rows:
+        if r["suggested_cents"] is None:
+            results.append({
+                "freelancer_id": r["freelancer_id"],
+                "freelancer_name": r["freelancer_name"],
+                "currency": r["currency"],
+                "amount_cents": None,
+                "skipped": "no split set",
+                "pay_run_date": "",
+            })
+            continue
         if dry_run:
-            click.echo(f"would settle: #{r['freelancer_id']:>3}  "
-                       f"{r['freelancer_name']:<25} "
-                       f"{r['currency']} {r['suggested_cents'] / 100:>12,.2f}")
+            if csv_path != "-":
+                click.echo(f"would settle: #{r['freelancer_id']:>3}  "
+                           f"{r['freelancer_name']:<25} "
+                           f"{r['currency']} {r['suggested_cents'] / 100:>12,.2f}")
+            results.append({
+                "freelancer_id": r["freelancer_id"],
+                "freelancer_name": r["freelancer_name"],
+                "currency": r["currency"],
+                "amount_cents": r["suggested_cents"],
+                "skipped": None,
+                "pay_run_date": "",
+            })
             continue
         try:
             rec = db.record_payout(r["freelancer_id"],
@@ -951,18 +992,45 @@ def payout_settle(freelancer_id, currency, method, paid_at, dry_run):
         except ValueError as e:
             db.close()
             raise click.ClickException(str(e))
-        click.echo(f"settled payout #{rec['id']}: "
-                   f"freelancer #{r['freelancer_id']} "
-                   f"{rec['currency']} {rec['amount_cents'] / 100:,.2f} "
-                   f"on {rec['paid_at'][:10]}"
-                   + (f"  ({rec['method']})" if rec["method"] else ""))
+        if csv_path != "-":
+            click.echo(f"settled payout #{rec['id']}: "
+                       f"freelancer #{r['freelancer_id']} "
+                       f"{rec['currency']} {rec['amount_cents'] / 100:,.2f} "
+                       f"on {rec['paid_at'][:10]}"
+                       + (f"  ({rec['method']})" if rec["method"] else ""))
+        results.append({
+            "freelancer_id": r["freelancer_id"],
+            "freelancer_name": r["freelancer_name"],
+            "currency": r["currency"],
+            "amount_cents": r["suggested_cents"],
+            "payout_id": rec["id"],
+            "paid_date": rec["paid_at"][:10],
+            "method": rec["method"],
+            "skipped": None,
+            "pay_run_date": "",
+        })
+    csv_text = (settle_payouts_csv(results, dry_run=dry_run)
+                if csv_path else None)
     db.close()
-    if dry_run:
+    if csv_path and _csv_stdout(csv_path, csv_text):
+        return
+    if not settleable:
+        if rows:
+            click.echo(f"no payouts to settle: {skipped} suggestion(s) "
+                       f"need a split first "
+                       f"(`freelancer set-split`) or a manual "
+                       f"`payout record`")
+        else:
+            click.echo("no payouts to settle")
+    elif dry_run:
         click.echo(f"dry run: {len(settleable)} payout(s) would be "
                    f"recorded, nothing written")
     elif skipped:
         click.echo(f"settled {len(settleable)} payout(s); skipped "
                    f"{skipped} without a split set")
+    if csv_path:
+        click.echo(f"wrote payout settle CSV: {csv_path} "
+                   f"({len(results)} rows)")
 
 
 @payout.command("schedule")
@@ -1215,8 +1283,12 @@ def payout_overdue_cmd(freelancer_id, as_of, csv_path):
               help="Payout date YYYY-MM-DD (default: now)")
 @click.option("--dry-run", is_flag=True, default=False,
               help="Show what would be recorded without writing anything")
+@click.option("--csv", "csv_path", default=None, metavar="PATH",
+              help="Also write the run as a spreadsheet: one row per "
+                   "due suggestion (settled / would settle / skipped); "
+                   "'-' prints it to stdout instead of the text lines")
 def payout_settle_due(freelancer_id, as_of, within_days, currency,
-                      method, paid_at, dry_run):
+                      method, paid_at, dry_run, csv_path):
     """Record the payouts due on this pay run.
 
     Slice #10 listed the pay run; this records it: one payout per due
@@ -1232,6 +1304,18 @@ def payout_settle_due(freelancer_id, as_of, within_days, currency,
     or record their amount by hand with `payout record`. A second
     settle-due on the same pay run is a no-op, so nothing is
     double-paid.
+
+    The `--csv` export writes the same run as a spreadsheet: one row
+    per due suggestion in the same order the text lines print them,
+    with the freelancer, the currency, the settled amount, the
+    recorded payout's id, paid date, and method (empty on a dry
+    run), the outcome (settled / would settle / skipped), the pay-run
+    date the row settles, and the skip reason in the note column. It
+    composes with `--dry-run`, so the preview is archivable exactly
+    like the live run. `-` prints the CSV to stdout instead of the
+    text lines; a file path writes the file and still prints the text
+    lines with a `wrote payout settle-due CSV` note. An empty run
+    exports a header-only CSV.
     """
     db = _db()
     if freelancer_id is not None and not db.get_freelancer(freelancer_id):
@@ -1250,25 +1334,41 @@ def payout_settle_due(freelancer_id, as_of, within_days, currency,
     settleable = [r for r in rows if r["suggested_cents"] is not None]
     skipped = len(rows) - len(settleable)
     if roster_empty:
+        csv_text = (settle_payouts_csv([], dry_run=dry_run)
+                    if csv_path else None)
         db.close()
+        if csv_path and _csv_stdout(csv_path, csv_text):
+            return
         click.echo("no freelancers on the roster")
+        if csv_path:
+            click.echo(f"wrote payout settle-due CSV: {csv_path} (0 rows)")
         return
-    if not settleable:
-        db.close()
-        if rows:
-            click.echo(f"no payouts to settle: {skipped} suggestion(s) "
-                       f"need a split first "
-                       f"(`freelancer set-split`) or a manual "
-                       f"`payout record`")
-        else:
-            click.echo("no payouts due")
-        return
-    for r in settleable:
+    results = []
+    for r in rows:
+        if r["suggested_cents"] is None:
+            results.append({
+                "freelancer_id": r["freelancer_id"],
+                "freelancer_name": r["freelancer_name"],
+                "currency": r["currency"],
+                "amount_cents": None,
+                "skipped": "no split set",
+                "pay_run_date": r["next_payout_date"],
+            })
+            continue
         if dry_run:
-            click.echo(f"would settle: #{r['freelancer_id']:>3}  "
-                       f"{r['freelancer_name']:<25} "
-                       f"{r['currency']} {r['suggested_cents'] / 100:>12,.2f}  "
-                       f"due {r['next_payout_date']}")
+            if csv_path != "-":
+                click.echo(f"would settle: #{r['freelancer_id']:>3}  "
+                           f"{r['freelancer_name']:<25} "
+                           f"{r['currency']} {r['suggested_cents'] / 100:>12,.2f}  "
+                           f"due {r['next_payout_date']}")
+            results.append({
+                "freelancer_id": r["freelancer_id"],
+                "freelancer_name": r["freelancer_name"],
+                "currency": r["currency"],
+                "amount_cents": r["suggested_cents"],
+                "skipped": None,
+                "pay_run_date": r["next_payout_date"],
+            })
             continue
         try:
             rec = db.record_payout(r["freelancer_id"],
@@ -1278,18 +1378,45 @@ def payout_settle_due(freelancer_id, as_of, within_days, currency,
         except ValueError as e:
             db.close()
             raise click.ClickException(str(e))
-        click.echo(f"settled payout #{rec['id']}: "
-                   f"freelancer #{r['freelancer_id']} "
-                   f"{rec['currency']} {rec['amount_cents'] / 100:,.2f} "
-                   f"on {rec['paid_at'][:10]}"
-                   + (f"  ({rec['method']})" if rec["method"] else ""))
+        if csv_path != "-":
+            click.echo(f"settled payout #{rec['id']}: "
+                       f"freelancer #{r['freelancer_id']} "
+                       f"{rec['currency']} {rec['amount_cents'] / 100:,.2f} "
+                       f"on {rec['paid_at'][:10]}"
+                       + (f"  ({rec['method']})" if rec["method"] else ""))
+        results.append({
+            "freelancer_id": r["freelancer_id"],
+            "freelancer_name": r["freelancer_name"],
+            "currency": r["currency"],
+            "amount_cents": r["suggested_cents"],
+            "payout_id": rec["id"],
+            "paid_date": rec["paid_at"][:10],
+            "method": rec["method"],
+            "skipped": None,
+            "pay_run_date": r["next_payout_date"],
+        })
+    csv_text = (settle_payouts_csv(results, dry_run=dry_run)
+                if csv_path else None)
     db.close()
-    if dry_run:
+    if csv_path and _csv_stdout(csv_path, csv_text):
+        return
+    if not settleable:
+        if rows:
+            click.echo(f"no payouts to settle: {skipped} suggestion(s) "
+                       f"need a split first "
+                       f"(`freelancer set-split`) or a manual "
+                       f"`payout record`")
+        else:
+            click.echo("no payouts due")
+    elif dry_run:
         click.echo(f"dry run: {len(settleable)} payout(s) would be "
                    f"recorded, nothing written")
     elif skipped:
         click.echo(f"settled {len(settleable)} payout(s); skipped "
                    f"{skipped} without a split set")
+    if csv_path:
+        click.echo(f"wrote payout settle-due CSV: {csv_path} "
+                   f"({len(results)} rows)")
 
 
 @payout.command("settle-overdue")
@@ -1305,8 +1432,13 @@ def payout_settle_due(freelancer_id, as_of, within_days, currency,
               help="Payout date YYYY-MM-DD (default: now)")
 @click.option("--dry-run", is_flag=True, default=False,
               help="Show what would be recorded without writing anything")
+@click.option("--csv", "csv_path", default=None, metavar="PATH",
+              help="Also write the run as a spreadsheet: one row per "
+                   "overdue suggestion (settled / would settle / "
+                   "skipped); '-' prints it to stdout instead of the "
+                   "text lines")
 def payout_settle_overdue(freelancer_id, as_of, currency,
-                          method, paid_at, dry_run):
+                          method, paid_at, dry_run, csv_path):
     """Record the payouts overdue from missed pay runs.
 
     Slice #12 listed the missed runs; this records them: one payout
@@ -1323,6 +1455,18 @@ def payout_settle_overdue(freelancer_id, as_of, currency,
     at: set a split with `freelancer set-split`, or record their
     amount by hand with `payout record`. A second settle-overdue
     on the same missed runs is a no-op, so nothing is double-paid.
+
+    The `--csv` export writes the same run as a spreadsheet: one row
+    per overdue suggestion in the same order the text lines print
+    them, with the freelancer, the currency, the settled amount, the
+    recorded payout's id, paid date, and method (empty on a dry
+    run), the outcome (settled / would settle / skipped), the missed
+    pay-run date the row settles, and the skip reason in the note
+    column. It composes with `--dry-run`, so the preview is
+    archivable exactly like the live run. `-` prints the CSV to
+    stdout instead of the text lines; a file path writes the file and
+    still prints the text lines with a `wrote payout settle-overdue
+    CSV` note. An empty run exports a header-only CSV.
     """
     db = _db()
     if freelancer_id is not None and not db.get_freelancer(freelancer_id):
@@ -1340,25 +1484,42 @@ def payout_settle_overdue(freelancer_id, as_of, currency,
     settleable = [r for r in rows if r["suggested_cents"] is not None]
     skipped = len(rows) - len(settleable)
     if roster_empty:
+        csv_text = (settle_payouts_csv([], dry_run=dry_run)
+                    if csv_path else None)
         db.close()
+        if csv_path and _csv_stdout(csv_path, csv_text):
+            return
         click.echo("no freelancers on the roster")
+        if csv_path:
+            click.echo(f"wrote payout settle-overdue CSV: {csv_path} "
+                       f"(0 rows)")
         return
-    if not settleable:
-        db.close()
-        if rows:
-            click.echo(f"no payouts to settle: {skipped} suggestion(s) "
-                       f"need a split first "
-                       f"(`freelancer set-split`) or a manual "
-                       f"`payout record`")
-        else:
-            click.echo("no overdue payouts")
-        return
-    for r in settleable:
+    results = []
+    for r in rows:
+        if r["suggested_cents"] is None:
+            results.append({
+                "freelancer_id": r["freelancer_id"],
+                "freelancer_name": r["freelancer_name"],
+                "currency": r["currency"],
+                "amount_cents": None,
+                "skipped": "no split set",
+                "pay_run_date": r["missed_payout_date"],
+            })
+            continue
         if dry_run:
-            click.echo(f"would settle: #{r['freelancer_id']:>3}  "
-                       f"{r['freelancer_name']:<25} "
-                       f"{r['currency']} {r['suggested_cents'] / 100:>12,.2f}  "
-                       f"missed {r['missed_payout_date']}")
+            if csv_path != "-":
+                click.echo(f"would settle: #{r['freelancer_id']:>3}  "
+                           f"{r['freelancer_name']:<25} "
+                           f"{r['currency']} {r['suggested_cents'] / 100:>12,.2f}  "
+                           f"missed {r['missed_payout_date']}")
+            results.append({
+                "freelancer_id": r["freelancer_id"],
+                "freelancer_name": r["freelancer_name"],
+                "currency": r["currency"],
+                "amount_cents": r["suggested_cents"],
+                "skipped": None,
+                "pay_run_date": r["missed_payout_date"],
+            })
             continue
         try:
             rec = db.record_payout(r["freelancer_id"],
@@ -1368,18 +1529,45 @@ def payout_settle_overdue(freelancer_id, as_of, currency,
         except ValueError as e:
             db.close()
             raise click.ClickException(str(e))
-        click.echo(f"settled payout #{rec['id']}: "
-                   f"freelancer #{r['freelancer_id']} "
-                   f"{rec['currency']} {rec['amount_cents'] / 100:,.2f} "
-                   f"on {rec['paid_at'][:10]}"
-                   + (f"  ({rec['method']})" if rec["method"] else ""))
+        if csv_path != "-":
+            click.echo(f"settled payout #{rec['id']}: "
+                       f"freelancer #{r['freelancer_id']} "
+                       f"{rec['currency']} {rec['amount_cents'] / 100:,.2f} "
+                       f"on {rec['paid_at'][:10]}"
+                       + (f"  ({rec['method']})" if rec["method"] else ""))
+        results.append({
+            "freelancer_id": r["freelancer_id"],
+            "freelancer_name": r["freelancer_name"],
+            "currency": r["currency"],
+            "amount_cents": r["suggested_cents"],
+            "payout_id": rec["id"],
+            "paid_date": rec["paid_at"][:10],
+            "method": rec["method"],
+            "skipped": None,
+            "pay_run_date": r["missed_payout_date"],
+        })
+    csv_text = (settle_payouts_csv(results, dry_run=dry_run)
+                if csv_path else None)
     db.close()
-    if dry_run:
+    if csv_path and _csv_stdout(csv_path, csv_text):
+        return
+    if not settleable:
+        if rows:
+            click.echo(f"no payouts to settle: {skipped} suggestion(s) "
+                       f"need a split first "
+                       f"(`freelancer set-split`) or a manual "
+                       f"`payout record`")
+        else:
+            click.echo("no overdue payouts")
+    elif dry_run:
         click.echo(f"dry run: {len(settleable)} payout(s) would be "
                    f"recorded, nothing written")
     elif skipped:
         click.echo(f"settled {len(settleable)} payout(s); skipped "
                    f"{skipped} without a split set")
+    if csv_path:
+        click.echo(f"wrote payout settle-overdue CSV: {csv_path} "
+                   f"({len(results)} rows)")
 
 
 # -- agency (agency mode) ---------------------------------------------
