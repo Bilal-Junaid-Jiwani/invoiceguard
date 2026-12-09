@@ -191,6 +191,10 @@
     "text": "Dry run (--dry-run, v0.52.0)"
    },
    {
+    "id": "csv-export---csv-v0550",
+    "text": "CSV export (--csv, v0.55.0)"
+   },
+   {
     "id": "per-client-dunning-policies-v070",
     "text": "Per-client dunning policies (v0.7.0)"
    },
@@ -211,7 +215,7 @@
     "text": "SMS / WhatsApp escalation (v0.5.0)"
    }
   ],
-  "text": "invoiceguard check-due scans for overdue invoices and sends the next escalation stage. It is designed to run unattended from cron. The three stages Stage Fires at Tone day1 ≥ 1 day overdue polite nudge day7 ≥ 7 days overdue firm reminder day15 ≥ 15 days overdue formal notice quoting the late-fee clause The earliest stage whose threshold is met and that hasn't been sent yet is sent — escalation always goes day1 → day7 → day15, and exactly one email is sent per invoice per run. Idempotency Each stage is recorded in the dunning_events table and sent at most once per invoice . Re-running check-due never double-sends. Only invoices with status sent , overdue , or partially-paid , a due date in the past, and an outstanding balance above zero are considered; a sent invoice flips to overdue on its first dunning email. Partially-paid invoices keep escalating until the balance is zero — the emails show the paid-so-far and remaining balance (see template variables). Skipped invoices An invoice whose client has no email on file is skipped with a reported reason instead of crashing the run: skipped day7 (invoice #3): client has no email on file — add one with `invoiceguard client set-email` Nothing is recorded for a skipped invoice, so the stage goes out normally on the next run after the email is added. The rest of the batch is unaffected — every other overdue invoice still gets its email. Failed sends are isolated If one invoice's email fails to send (a transient SMTP error, a bad relay, ...), the failure is isolated to that invoice — it no longer aborts the whole run: failed day1 (invoice #2): email send failed: 421 transient failure from relay — stage not recorded, will retry next run Nothing is recorded for a failed invoice (no dunning_events row, no status flip), so the stage is simply retried on the next run, and every other overdue invoice still gets its stage. Dry run ( --dry-run , v0.52.0) check-due sends real emails and records each stage, so before v0.52.0 there was no way to see what a run would do — an operator wiring up cron, or editing a template, had to either send real dunning or trust the config. --dry-run previews the run instead: invoiceguard check-due --dry-run would send day1 to billing@acme.test (invoice #4) skipped day7 (invoice #3): client has no email on file — add one with `invoiceguard client set-email` dry run: 1 stage(s) would be sent — nothing sent, nothing recorded It picks the same stages, renders the same templates, and reports the same skips — but sends nothing, records nothing, and flips no invoice to overdue , so the stages go out on the next real run exactly as if the preview had never happened. A day-15 run also previews the SMS/WhatsApp escalation ( + would send sms message to +15551234567 ) when messaging is configured and the client has a phone; no such line appears when the message was already sent for that stage. It needs no SMTP configuration, so it also previews the first run before SMTP is set up. The templates are still rendered, so a missing or broken template fails loudly in a dry run too — the preview doubles as a config check before the first real run. It cannot catch delivery failures — a bad SMTP password, a rejected recipient, or a Twilio failure still surface only on the live run, isolated per invoice as above. Per-client dunning policies (v0.7.0) The first slice of agency mode: each client can have its own stage thresholds. A positive number sets a custom days-overdue threshold, 0 disables the stage for that client, and omitting a flag (or --reset ) keeps the global default (1 / 7 / 15): invoiceguard client set-dunning-policy 4 --day1 3 --day7 10 --day15 20 invoiceguard client set-dunning-policy 4 --day15 0 # never send the formal notice to this client invoiceguard client set-dunning-policy 4 --reset # back to the global defaults Thresholds must keep escalation order — day1 → day7 → day15 ascending — and negative values are rejected (nothing is written on validation failure). Only w"
+  "text": "invoiceguard check-due scans for overdue invoices and sends the next escalation stage. It is designed to run unattended from cron. The three stages Stage Fires at Tone day1 ≥ 1 day overdue polite nudge day7 ≥ 7 days overdue firm reminder day15 ≥ 15 days overdue formal notice quoting the late-fee clause The earliest stage whose threshold is met and that hasn't been sent yet is sent — escalation always goes day1 → day7 → day15, and exactly one email is sent per invoice per run. Idempotency Each stage is recorded in the dunning_events table and sent at most once per invoice . Re-running check-due never double-sends. Only invoices with status sent , overdue , or partially-paid , a due date in the past, and an outstanding balance above zero are considered; a sent invoice flips to overdue on its first dunning email. Partially-paid invoices keep escalating until the balance is zero — the emails show the paid-so-far and remaining balance (see template variables). Skipped invoices An invoice whose client has no email on file is skipped with a reported reason instead of crashing the run: skipped day7 (invoice #3): client has no email on file — add one with `invoiceguard client set-email` Nothing is recorded for a skipped invoice, so the stage goes out normally on the next run after the email is added. The rest of the batch is unaffected — every other overdue invoice still gets its email. Failed sends are isolated If one invoice's email fails to send (a transient SMTP error, a bad relay, ...), the failure is isolated to that invoice — it no longer aborts the whole run: failed day1 (invoice #2): email send failed: 421 transient failure from relay — stage not recorded, will retry next run Nothing is recorded for a failed invoice (no dunning_events row, no status flip), so the stage is simply retried on the next run, and every other overdue invoice still gets its stage. Dry run ( --dry-run , v0.52.0) check-due sends real emails and records each stage, so before v0.52.0 there was no way to see what a run would do — an operator wiring up cron, or editing a template, had to either send real dunning or trust the config. --dry-run previews the run instead: invoiceguard check-due --dry-run would send day1 to billing@acme.test (invoice #4) skipped day7 (invoice #3): client has no email on file — add one with `invoiceguard client set-email` dry run: 1 stage(s) would be sent — nothing sent, nothing recorded It picks the same stages, renders the same templates, and reports the same skips — but sends nothing, records nothing, and flips no invoice to overdue , so the stages go out on the next real run exactly as if the preview had never happened. A day-15 run also previews the SMS/WhatsApp escalation ( + would send sms message to +15551234567 ) when messaging is configured and the client has a phone; no such line appears when the message was already sent for that stage. It needs no SMTP configuration, so it also previews the first run before SMTP is set up. The templates are still rendered, so a missing or broken template fails loudly in a dry run too — the preview doubles as a config check before the first real run. It cannot catch delivery failures — a bad SMTP password, a rejected recipient, or a Twilio failure still surface only on the live run, isolated per invoice as above. CSV export ( --csv , v0.55.0) check-due is the one command that prints facts — what was sent, what was skipped, what failed — with no spreadsheet form, so before v0.55.0 an operator wiring up cron had no audit artifact of the run beyond the terminal scrollback. --csv PATH writes the same run as a spreadsheet: invoiceguard check-due --csv ~/.invoiceguard/dunning-runs.csv sent day1 to billing@acme.test (invoice #4) wrote check-due CSV: /home/you/.invoiceguard/dunning-runs.csv (1 rows) One row per result, in the same order the text lines print them: the invoice id, the stage (empty when the client has every stage disabled and no stage was picked), the outcome ( sent / would send "
  },
  {
   "url": "webhooks.html",
@@ -361,11 +365,35 @@
   "description": "InvoiceGuard release history — newest first, no fluff.",
   "headings": [
    {
+    "id": "0560---2026-12-09",
+    "text": "[0.56.0] - 2026-12-09"
+   },
+   {
+    "id": "added",
+    "text": "Added"
+   },
+   {
+    "id": "honest-scope-0560",
+    "text": "Honest scope (0.56.0)"
+   },
+   {
+    "id": "0550---2026-12-08",
+    "text": "[0.55.0] - 2026-12-08"
+   },
+   {
+    "id": "added-2",
+    "text": "Added"
+   },
+   {
+    "id": "honest-scope-0550",
+    "text": "Honest scope (0.55.0)"
+   },
+   {
     "id": "0540---2026-12-07",
     "text": "[0.54.0] - 2026-12-07"
    },
    {
-    "id": "added",
+    "id": "added-3",
     "text": "Added"
    },
    {
@@ -377,7 +405,7 @@
     "text": "[0.53.0] - 2026-12-06"
    },
    {
-    "id": "added-2",
+    "id": "added-4",
     "text": "Added"
    },
    {
@@ -389,7 +417,7 @@
     "text": "[0.52.0] - 2026-12-05"
    },
    {
-    "id": "added-3",
+    "id": "added-5",
     "text": "Added"
    },
    {
@@ -401,7 +429,7 @@
     "text": "[0.51.0] - 2026-12-04"
    },
    {
-    "id": "added-4",
+    "id": "added-6",
     "text": "Added"
    },
    {
@@ -413,7 +441,7 @@
     "text": "[0.50.0] - 2026-12-03"
    },
    {
-    "id": "added-5",
+    "id": "added-7",
     "text": "Added"
    },
    {
@@ -425,7 +453,7 @@
     "text": "[0.49.0] - 2026-12-02"
    },
    {
-    "id": "added-6",
+    "id": "added-8",
     "text": "Added"
    },
    {
@@ -441,7 +469,7 @@
     "text": "[0.48.0] - 2026-12-01"
    },
    {
-    "id": "added-7",
+    "id": "added-9",
     "text": "Added"
    },
    {
@@ -453,7 +481,7 @@
     "text": "[0.47.0] - 2026-11-30"
    },
    {
-    "id": "added-8",
+    "id": "added-10",
     "text": "Added"
    },
    {
@@ -465,7 +493,7 @@
     "text": "[0.46.0] - 2026-11-29"
    },
    {
-    "id": "added-9",
+    "id": "added-11",
     "text": "Added"
    },
    {
@@ -477,7 +505,7 @@
     "text": "[0.45.0] - 2026-11-28"
    },
    {
-    "id": "added-10",
+    "id": "added-12",
     "text": "Added"
    },
    {
@@ -489,7 +517,7 @@
     "text": "[0.44.0] - 2026-11-27"
    },
    {
-    "id": "added-11",
+    "id": "added-13",
     "text": "Added"
    },
    {
@@ -501,7 +529,7 @@
     "text": "[0.43.0] - 2026-11-26"
    },
    {
-    "id": "added-12",
+    "id": "added-14",
     "text": "Added"
    },
    {
@@ -513,7 +541,7 @@
     "text": "[0.42.0] - 2026-11-25"
    },
    {
-    "id": "added-13",
+    "id": "added-15",
     "text": "Added"
    },
    {
@@ -525,7 +553,7 @@
     "text": "[0.41.1] - 2026-11-24"
    },
    {
-    "id": "added-14",
+    "id": "added-16",
     "text": "Added"
    },
    {
@@ -541,7 +569,7 @@
     "text": "Fixed"
    },
    {
-    "id": "added-15",
+    "id": "added-17",
     "text": "Added"
    },
    {
@@ -553,7 +581,7 @@
     "text": "[0.40.0] - 2026-11-23"
    },
    {
-    "id": "added-16",
+    "id": "added-18",
     "text": "Added"
    },
    {
@@ -565,7 +593,7 @@
     "text": "[0.39.0] - 2026-11-22"
    },
    {
-    "id": "added-17",
+    "id": "added-19",
     "text": "Added"
    },
    {
@@ -577,7 +605,7 @@
     "text": "[0.38.0] - 2026-11-21"
    },
    {
-    "id": "added-18",
+    "id": "added-20",
     "text": "Added"
    },
    {
@@ -589,7 +617,7 @@
     "text": "[0.37.0] - 2026-11-20"
    },
    {
-    "id": "added-19",
+    "id": "added-21",
     "text": "Added"
    },
    {
@@ -605,7 +633,7 @@
     "text": "[0.36.0] - 2026-11-19"
    },
    {
-    "id": "added-20",
+    "id": "added-22",
     "text": "Added"
    },
    {
@@ -617,7 +645,7 @@
     "text": "[0.35.0] - 2026-11-18"
    },
    {
-    "id": "added-21",
+    "id": "added-23",
     "text": "Added"
    },
    {
@@ -629,7 +657,7 @@
     "text": "[0.34.0] - 2026-11-17"
    },
    {
-    "id": "added-22",
+    "id": "added-24",
     "text": "Added"
    },
    {
@@ -641,7 +669,7 @@
     "text": "[0.33.0] - 2026-11-16"
    },
    {
-    "id": "added-23",
+    "id": "added-25",
     "text": "Added"
    },
    {
@@ -653,7 +681,7 @@
     "text": "[0.32.0] - 2026-11-15"
    },
    {
-    "id": "added-24",
+    "id": "added-26",
     "text": "Added"
    },
    {
@@ -665,7 +693,7 @@
     "text": "[0.31.0] - 2026-11-14"
    },
    {
-    "id": "added-25",
+    "id": "added-27",
     "text": "Added"
    },
    {
@@ -677,7 +705,7 @@
     "text": "[0.30.0] - 2026-11-13"
    },
    {
-    "id": "added-26",
+    "id": "added-28",
     "text": "Added"
    },
    {
@@ -689,7 +717,7 @@
     "text": "[0.29.0] - 2026-11-12"
    },
    {
-    "id": "added-27",
+    "id": "added-29",
     "text": "Added"
    },
    {
@@ -701,7 +729,7 @@
     "text": "[0.28.0] - 2026-11-11"
    },
    {
-    "id": "added-28",
+    "id": "added-30",
     "text": "Added"
    },
    {
@@ -713,7 +741,7 @@
     "text": "[0.27.0] - 2026-11-10"
    },
    {
-    "id": "added-29",
+    "id": "added-31",
     "text": "Added"
    },
    {
@@ -725,7 +753,7 @@
     "text": "[0.26.0] - 2026-11-09"
    },
    {
-    "id": "added-30",
+    "id": "added-32",
     "text": "Added"
    },
    {
@@ -745,7 +773,7 @@
     "text": "[0.25.0] - 2026-11-07"
    },
    {
-    "id": "added-31",
+    "id": "added-33",
     "text": "Added"
    },
    {
@@ -757,7 +785,7 @@
     "text": "[0.24.0] - 2026-11-06"
    },
    {
-    "id": "added-32",
+    "id": "added-34",
     "text": "Added"
    },
    {
@@ -769,7 +797,7 @@
     "text": "[0.23.0] - 2026-11-05"
    },
    {
-    "id": "added-33",
+    "id": "added-35",
     "text": "Added"
    },
    {
@@ -781,7 +809,7 @@
     "text": "[0.22.0] - 2026-11-04"
    },
    {
-    "id": "added-34",
+    "id": "added-36",
     "text": "Added"
    },
    {
@@ -793,7 +821,7 @@
     "text": "[0.21.0] - 2026-11-03"
    },
    {
-    "id": "added-35",
+    "id": "added-37",
     "text": "Added"
    },
    {
@@ -805,7 +833,7 @@
     "text": "[0.20.0] - 2026-11-02"
    },
    {
-    "id": "added-36",
+    "id": "added-38",
     "text": "Added"
    },
    {
@@ -817,7 +845,7 @@
     "text": "[0.19.0] - 2026-11-01"
    },
    {
-    "id": "added-37",
+    "id": "added-39",
     "text": "Added"
    },
    {
@@ -829,7 +857,7 @@
     "text": "[0.18.0] - 2026-10-31"
    },
    {
-    "id": "added-38",
+    "id": "added-40",
     "text": "Added"
    },
    {
@@ -841,7 +869,7 @@
     "text": "[0.17.0] - 2026-10-30"
    },
    {
-    "id": "added-39",
+    "id": "added-41",
     "text": "Added"
    },
    {
@@ -853,7 +881,7 @@
     "text": "[0.16.0] - 2026-10-29"
    },
    {
-    "id": "added-40",
+    "id": "added-42",
     "text": "Added"
    },
    {
@@ -865,7 +893,7 @@
     "text": "[0.15.0] - 2026-10-28"
    },
    {
-    "id": "added-41",
+    "id": "added-43",
     "text": "Added"
    },
    {
@@ -877,7 +905,7 @@
     "text": "[0.14.0] - 2026-10-27"
    },
    {
-    "id": "added-42",
+    "id": "added-44",
     "text": "Added"
    },
    {
@@ -889,7 +917,7 @@
     "text": "[0.13.0] - 2026-10-26"
    },
    {
-    "id": "added-43",
+    "id": "added-45",
     "text": "Added"
    },
    {
@@ -901,7 +929,7 @@
     "text": "[0.12.0] - 2026-10-25"
    },
    {
-    "id": "added-44",
+    "id": "added-46",
     "text": "Added"
    },
    {
@@ -913,7 +941,7 @@
     "text": "[0.11.0] - 2026-10-24"
    },
    {
-    "id": "added-45",
+    "id": "added-47",
     "text": "Added"
    },
    {
@@ -925,7 +953,7 @@
     "text": "[0.10.0] - 2026-10-23"
    },
    {
-    "id": "added-46",
+    "id": "added-48",
     "text": "Added"
    },
    {
@@ -937,7 +965,7 @@
     "text": "[0.9.0] - 2026-10-22"
    },
    {
-    "id": "added-47",
+    "id": "added-49",
     "text": "Added"
    },
    {
@@ -953,7 +981,7 @@
     "text": "Fixed"
    },
    {
-    "id": "added-48",
+    "id": "added-50",
     "text": "Added"
    },
    {
@@ -1005,7 +1033,7 @@
     "text": "[0.8.0] - 2026-10-16"
    },
    {
-    "id": "added-49",
+    "id": "added-51",
     "text": "Added"
    },
    {
@@ -1025,7 +1053,7 @@
     "text": "[0.7.0] - 2026-10-14"
    },
    {
-    "id": "added-50",
+    "id": "added-52",
     "text": "Added"
    },
    {
@@ -1065,7 +1093,7 @@
     "text": "Fixed"
    },
    {
-    "id": "added-51",
+    "id": "added-53",
     "text": "Added"
    },
    {
@@ -1101,7 +1129,7 @@
     "text": "[0.6.0] - 2026-10-08"
    },
    {
-    "id": "added-52",
+    "id": "added-54",
     "text": "Added"
    },
    {
@@ -1113,7 +1141,7 @@
     "text": "[0.5.0] - 2026-10-07"
    },
    {
-    "id": "added-53",
+    "id": "added-55",
     "text": "Added"
    },
    {
@@ -1125,7 +1153,7 @@
     "text": "[0.4.0] - 2026-10-06"
    },
    {
-    "id": "added-54",
+    "id": "added-56",
     "text": "Added"
    },
    {
@@ -1137,7 +1165,7 @@
     "text": "[0.3.0] - 2026-10-05"
    },
    {
-    "id": "added-55",
+    "id": "added-57",
     "text": "Added"
    },
    {
@@ -1153,7 +1181,7 @@
     "text": "[0.2.0] - 2026-10-04"
    },
    {
-    "id": "added-56",
+    "id": "added-58",
     "text": "Added"
    },
    {
@@ -1165,7 +1193,7 @@
     "text": "[0.1.0] - 2026-10-02"
    },
    {
-    "id": "added-57",
+    "id": "added-59",
     "text": "Added"
    },
    {
@@ -1177,7 +1205,7 @@
     "text": "Honest scope (v1)"
    }
   ],
-  "text": "Every release, newest first. InvoiceGuard follows semver. [0.54.0] - 2026-12-07 Agency-mode slice #47: CSV export for the invoice report aggregates. Slices #31–#46 put a CSV export on every read-only view, and 0.50.0 claimed \"every read-only view in the app that prints facts is now a spreadsheet\" — but that was not literally true for invoice report : its text view prints three aggregate sections no CSV carried (the aging buckets per currency, the by-client totals, and the by-freelancer totals with payout timing), so an accountant handed --csv still had to retype the aging summary. This slice adds --summary-csv PATH — one row per aggregate in the same order the text report prints them: every aging bucket per currency (including zero-count buckets) plus the totals line, then the by-client rows in total-due-desc order, then the by-freelancer rows with the same payout timing the text lines carry. It also completes the per-invoice export: receivables_report() already computed the bucket per row, but invoices_csv() silently dropped it — the per-invoice rows now carry a trailing bucket column. Added invoiceguard invoice report [--summary-csv PATH] — one row per aggregate, with the section ( aging / by_client / by_freelancer ), the currency, the label (bucket label, client name, or freelancer name), the invoice count, and the outstanding / fees / total-due money as plain decimal strings, plus the same payout timing in trailing payout_status / payout_date columns on the by-freelancer rows (the missed run date when overdue, the next payout date when due or upcoming, empty for settled / no schedule and for the \"unassigned\" group), projected with --as-of and composable with --freelancer like the text report; - prints the CSV instead of the text report, a file path writes the file and still prints the text view with a wrote report summary CSV note, and printing two or three CSVs to stdout is a clean error naming the rule. An empty book exports a header-only CSV. reports.invoice_report_summary_csv(report, timing=None) is the library call — it takes the same receivables_report() dict the text report prints. The per-invoice --csv rows gain a trailing bucket column ( current / 1-30 / 31-60 / 61-90 / 90+ ), the same bucket the text report's aging section counts the invoice under. Pinned by a new test file tests/test_invoice_report_summary_csv.py (header + columns, aging rows incl. zero-count buckets and the totals line, multi-currency buckets split per currency, by-client rows in total-due-desc order, by-freelancer rows with due/overdue/upcoming/settled/no-schedule timing incl. the unassigned group with empty cells, --as-of projection, --freelancer filter composing, file + stdout modes, three-CSVs-to-stdout is a clean error, empty book header-only export + no open invoices text, CSV formula-injection neutralization on a hostile client name, bare library call with a hand-built report dict, per-invoice bucket column) plus the updated header assertion in tests/test_freelancers.py . Docs: README report row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt. Honest scope (0.54.0) A view, not a workflow: the export carries the same aggregates the text report prints — it records no payment and changes no schedule, so paying a freelancer still goes through invoiceguard payout record / payout settle . Multi-freelancer workspaces remain the unshipped half of agency mode. [0.53.0] - 2026-12-06 Agency-mode slice #46: CSV export for the dashboard Payouts section. Slices #40 and #46–#49 put a CSV export on the dashboard index, the invoice detail page, its timeline, and its payments ledger — but the index page's Payouts section itself, the one whole-book view of who needs paying now, was still HTML-only: the per-freelancer payout timing had to be retyped from the page. This slice adds GET /payouts.csv — the same per-freelancer rollup the section prints, one row per roster freelancer with a timing entr"
+  "text": "Every release, newest first. InvoiceGuard follows semver. [0.56.0] - 2026-12-09 Agency-mode slice #49: CSV export for the settle commands. Slices #31–#48 put a CSV export on every read-only view and on the dunning run — but the settle commands ( payout settle / settle-due / settle-overdue ), the three commands an operator runs from cron to record a pay run, still printed their results as text only: an operator had no audit artifact of what was recorded (which freelancer, how much, the payout id, the date) beyond the terminal scrollback. 0.55.0's note said those lines confirm a write rather than report a view — true, and exactly why the artifact matters: the CSV is the record of the write, the same way check-due --csv records the dunning run. This slice adds --csv PATH to all three settle commands — one row per suggestion the run considered, through one shared library call. With this, every command in the app that prints facts about a run is now a spreadsheet. Added invoiceguard payout settle [--csv PATH] , payout settle-due [--csv PATH] , payout settle-overdue [--csv PATH] — one CSV row per suggestion the run considered, in the same order the text lines print them, with the freelancer id and name, the currency, the settled amount as a plain decimal string (empty when the freelancer has no split set and the row was skipped), the recorded payout's id, paid date, and method (empty on a dry run or a skip), the outcome ( settled / would settle / skipped ), the pay-run date the row settles (the next payout date for settle-due , the missed payout date for settle-overdue , empty for settle ), and the skip reason in the note column ( no split set ). - prints the CSV to stdout instead of the text lines; a file path writes the file and still prints the text lines with a wrote payout settle[-due/-overdue] CSV note. An empty run exports a header-only CSV. It composes with --dry-run , so the preview is archivable exactly like the live run. reports.settle_payouts_csv(results, dry_run=False) is the library call — it takes the result dicts the settle commands build as they run. Pinned by a new test file tests/test_payout_settle_csv.py (header + columns, settled / would-settle / skipped outcomes, pay-run date per command, file + stdout modes, dry-run + CSV composing, empty run and empty roster header-only exports, bare library call, CSV formula-injection neutralization). Docs: README settle rows + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt. Honest scope (0.56.0) An audit artifact, not a workflow: the CSV records the run as it happened — it sends nothing and changes no schedule, so a second settle on the same pay run is still a no-op and a skipped freelancer still needs a split or a manual payout record . A dry-run CSV is a preview of the same rows, not a plan the live run is bound to: if the book changes between the preview and the run, the live run's rows change with it. Multi-freelancer workspaces remain the unshipped half of agency mode. [0.55.0] - 2026-12-08 Agency-mode slice #48: CSV export for check-due . Slices #31–#47 put a CSV export on every read-only view in the app — but check-due itself, the one command that prints facts about what actually happened (what was sent, what was skipped, what failed), still had no spreadsheet form: an operator wiring up cron had no audit artifact of the run beyond the terminal scrollback. This slice adds --csv PATH — one row per run result in the same order the text lines print them, with the invoice id, the stage, the outcome ( sent / would send / skipped / failed ), the recipient and subject, the SMS/WhatsApp channel and phone when the day-15 escalation also went out, and the reason in the note column (the skip reason, the send failure, or a message-send failure on an otherwise-sent stage). It composes with --dry-run , so the preview is archivable exactly like the live run. With this, the dunning run joins every read-only view as a sprea"
  },
  {
   "url": "roadmap.html",

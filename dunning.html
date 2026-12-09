@@ -111,6 +111,8 @@
 </li>
 <li><a href="#dry-run---dry-run-v0520">Dry run (--dry-run, v0.52.0)</a>
 </li>
+<li><a href="#csv-export---csv-v0550">CSV export (--csv, v0.55.0)</a>
+</li>
 <li><a href="#per-client-dunning-policies-v070">Per-client dunning policies (v0.7.0)</a>
 </li>
 <li><a href="#cron-setup">Cron setup</a>
@@ -149,6 +151,13 @@ dry run: 1 stage(s) would be sent — nothing sent, nothing recorded
 </code></pre>
 <p>It picks the same stages, renders the same templates, and reports the same skips — but sends nothing, records nothing, and flips no invoice to <code>overdue</code>, so the stages go out on the next real run exactly as if the preview had never happened. A day-15 run also previews the SMS/WhatsApp escalation (<code>+ would send sms message to +15551234567</code>) when messaging is configured and the client has a phone; no such line appears when the message was already sent for that stage. It needs no SMTP configuration, so it also previews the first run before SMTP is set up. The templates are still rendered, so a missing or broken template fails loudly in a dry run too — the preview doubles as a config check before the first real run.</p>
 <p>It cannot catch delivery failures — a bad SMTP password, a rejected recipient, or a Twilio failure still surface only on the live run, isolated per invoice as above.</p>
+<h2 id="csv-export---csv-v0550">CSV export (<code>--csv</code>, v0.55.0)</h2>
+<p><code>check-due</code> is the one command that prints facts — what was sent, what was skipped, what failed — with no spreadsheet form, so before v0.55.0 an operator wiring up cron had no audit artifact of the run beyond the terminal scrollback. <code>--csv PATH</code> writes the same run as a spreadsheet:</p>
+<pre class="codeblock" data-lang="bash"><code>invoiceguard check-due --csv ~/.invoiceguard/dunning-runs.csv
+sent day1 to billing@acme.test (invoice #4)
+wrote check-due CSV: /home/you/.invoiceguard/dunning-runs.csv (1 rows)
+</code></pre>
+<p>One row per result, in the same order the text lines print them: the invoice id, the stage (empty when the client has every stage disabled and no stage was picked), the outcome (<code>sent</code> / <code>would send</code> on a dry run / <code>skipped</code> / <code>failed</code>), the recipient, the email subject, the SMS/WhatsApp channel and phone when the day-15 escalation also went out, and the reason in the <code>note</code> column — the skip reason, the send failure, or a message-send failure on an otherwise-sent stage (the email went out, so the outcome stays <code>sent</code>). It composes with <code>--dry-run</code>, so the preview is archivable exactly like the live run. <code>-</code> prints the CSV to stdout instead of the text lines; a file path writes the file and still prints the text lines with a <code>wrote check-due CSV</code> note. An empty run exports a header-only CSV. <code>reports.check_due_csv(results, dry_run=False)</code> is the library call — it takes the same result dicts <code>dunning.check_due()</code> returns.</p>
 <h2 id="per-client-dunning-policies-v070">Per-client dunning policies (v0.7.0)</h2>
 <p>The first slice of agency mode: each client can have its own stage thresholds. A positive number sets a custom days-overdue threshold, <code>0</code> disables the stage for that client, and omitting a flag (or <code>--reset</code>) keeps the global default (1 / 7 / 15):</p>
 <pre class="codeblock" data-lang="bash"><code>invoiceguard client set-dunning-policy 4 --day1 3 --day7 10 --day15 20
@@ -208,6 +217,8 @@ invoiceguard client set-dunning-policy 4 --reset       # back to the global defa
 <li><a href="#failed-sends-are-isolated">Failed sends are isolated</a>
 </li>
 <li><a href="#dry-run---dry-run-v0520">Dry run (--dry-run, v0.52.0)</a>
+</li>
+<li><a href="#csv-export---csv-v0550">CSV export (--csv, v0.55.0)</a>
 </li>
 <li><a href="#per-client-dunning-policies-v070">Per-client dunning policies (v0.7.0)</a>
 </li>
