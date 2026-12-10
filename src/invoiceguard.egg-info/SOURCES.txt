@@ -60,6 +60,7 @@ tests/test_invoice_late_fees_csv.py
 tests/test_invoice_link_id.py
 tests/test_invoice_list_csv.py
 tests/test_invoice_list_timing.py
+tests/test_invoice_notify_csv.py
 tests/test_invoice_payments_csv.py
 tests/test_invoice_report_csv_timing.py
 tests/test_invoice_report_payments_csv_timing.py

@@ -2239,3 +2239,44 @@ def settle_payouts_csv(results: list[dict],
             note,
         ]])
     return buf.getvalue()
+
+
+NOTIFY_CSV_COLUMNS = [
+    "invoice_id", "client", "channel", "phone", "stage", "outcome",
+    "provider_sid",
+]
+
+
+def notify_csv(invoice_id: int, client_name: str, channel: str,
+               phone: str, provider_sid: str | None = None,
+               dry_run: bool = False) -> str:
+    """One manual reminder as CSV — one row for one `invoice notify` run.
+
+    Slices #48–#49 put a CSV export on the dunning run and the settle
+    runs, but the manual reminder — `invoice notify`, the one command
+    that sends an SMS/WhatsApp message on demand and records it in the
+    `message_events` ledger — still printed its result as one text line
+    only: an operator who sent a reminder on demand had no audit
+    artifact of what went out (which invoice, which client, which
+    channel, which phone, the provider's message id) beyond the
+    terminal scrollback. Each row carries the invoice id, the client,
+    the channel (`sms` / `whatsapp`), the phone, the reminder stage
+    (`Manual`, the same stage the detail-page timeline prints), the
+    outcome (``sent`` / ``would send`` on a dry run), and the
+    provider's message sid (empty on a dry run). It composes with
+    `--dry-run`, so the preview is archivable exactly like the live
+    send.
+
+    Free-text cells (client name) are neutralized against CSV formula
+    injection (see `_csv_cell`). Read-only as a format: this only
+    formats the run's result, it never sends or records anything.
+    """
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(NOTIFY_CSV_COLUMNS)
+    w.writerow([_csv_cell(v) for v in [
+        invoice_id, client_name, channel, phone, "Manual",
+        "would send" if dry_run else "sent",
+        provider_sid or "",
+    ]])
+    return buf.getvalue()

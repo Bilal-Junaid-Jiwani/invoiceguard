@@ -28,7 +28,8 @@ from .reports import (agency_summary, agency_summary_csv,
                       freelancer_show_payouts_csv,
                       invoice_list_csv,
                       invoice_report_summary_csv,
-                      invoices_csv, late_fees_csv, next_payout_date, payments_csv,
+                      invoices_csv, late_fees_csv, next_payout_date,
+                      notify_csv, payments_csv,
                       pay_run_csv, payout_due, payout_overdue,
                       payout_schedule, payout_schedule_csv,
                       payout_schedule_timing,
@@ -2238,7 +2239,10 @@ def invoice_late_fees(invoice_id, as_of, csv_path):
               help="Channel (default: messaging.channel from config)")
 @click.option("--dry-run", is_flag=True, default=False,
               help="Render and print the message without sending it")
-def invoice_notify(invoice_id, channel, dry_run):
+@click.option("--csv", "csv_path", default=None, metavar="PATH",
+              help="Also write the reminder as one CSV row to PATH "
+                   "('-' prints the CSV instead of the text lines)")
+def invoice_notify(invoice_id, channel, dry_run, csv_path):
     """Send an SMS/WhatsApp payment reminder for one invoice, now.
 
     Uses the same message text as the automatic day-15 escalation.
@@ -2273,9 +2277,16 @@ def invoice_notify(invoice_id, channel, dry_run):
     msg_cfg = messaging_from_config(cfg)
     ch = channel or message_channel(msg_cfg)
     if dry_run:
+        csv_text = (notify_csv(invoice_id, full["client_name"], ch,
+                               phone, dry_run=True)
+                    if csv_path else None)
         db.close()
+        if csv_path and _csv_stdout(csv_path, csv_text):
+            return
         click.echo(f"[dry-run] would send {ch} to {phone}:")
         click.echo(f"  {body}")
+        if csv_path:
+            click.echo(f"wrote invoice notify CSV: {csv_path} (1 row)")
         return
     if not messaging_configured(msg_cfg):
         db.close()
@@ -2291,8 +2302,15 @@ def invoice_notify(invoice_id, channel, dry_run):
         raise click.ClickException(str(e))
     db.record_message(invoice_id, ch, "manual", phone,
                       provider_sid=reply.get("sid"))
+    csv_text = (notify_csv(invoice_id, full["client_name"], ch, phone,
+                           provider_sid=reply.get("sid"))
+                if csv_path else None)
     db.close()
+    if csv_path and _csv_stdout(csv_path, csv_text):
+        return
     click.echo(f"sent {ch} to {phone} (invoice #{invoice_id})")
+    if csv_path:
+        click.echo(f"wrote invoice notify CSV: {csv_path} (1 row)")
 
 
 @invoice.command("report")
