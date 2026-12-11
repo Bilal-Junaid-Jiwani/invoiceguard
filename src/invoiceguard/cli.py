@@ -31,7 +31,8 @@ from .reports import (agency_summary, agency_summary_csv,
                       invoices_csv, late_fees_csv, next_payout_date,
                       notify_csv, payments_csv,
                       pay_run_csv, payout_due, payout_overdue,
-                      payout_schedule, payout_schedule_csv,
+                      payout_record_csv, payout_schedule,
+                      payout_schedule_csv,
                       payout_schedule_timing,
                       payout_suggestion_timing, payout_suggestions,
                       payout_suggestions_csv, payouts_csv,
@@ -716,13 +717,22 @@ def payout():
 @click.option("--method", default=None,
               help="How it was paid, e.g. 'bank transfer'")
 @click.option("--note", default=None, help="Optional memo")
-def payout_record(freelancer_id, amount, currency, paid_at, method, note):
+@click.option("--csv", "csv_path", default=None, metavar="PATH",
+              help="Also write the recorded payout as one CSV row to "
+                   "PATH ('-' prints the CSV instead of the text line)")
+def payout_record(freelancer_id, amount, currency, paid_at, method, note,
+                  csv_path):
     """Record a payout to a freelancer.
 
     Bookkeeping only — nothing is transferred. The amount is refused
     when it exceeds what the agency has collected for that freelancer
     in that currency (collected from the payment ledger minus payouts
     already recorded); you cannot pay out money you have not received.
+    `--csv PATH` also writes the recorded payout as a spreadsheet:
+    one row with the payout id, the freelancer, the currency, the
+    amount, the paid date, the method, and the note — the audit
+    artifact of the manual payout, like `payout settle --csv` is for
+    a pay run. `-` prints the CSV instead of the text line.
     """
     amount_cents = _amount_to_cents(amount)
     db = _db()
@@ -733,11 +743,19 @@ def payout_record(freelancer_id, amount, currency, paid_at, method, note):
     except ValueError as e:
         db.close()
         raise click.ClickException(str(e))
+    freelancer = db.get_freelancer(freelancer_id)
+    csv_text = (payout_record_csv(
+        rec, freelancer["name"] if freelancer else "")
+        if csv_path else None)
     db.close()
+    if csv_path and _csv_stdout(csv_path, csv_text):
+        return
     click.echo(f"payout #{rec['id']}: freelancer #{freelancer_id} "
                f"{rec['currency']} {rec['amount_cents'] / 100:,.2f} "
                f"on {rec['paid_at'][:10]}"
                + (f"  ({rec['method']})" if rec["method"] else ""))
+    if csv_path:
+        click.echo(f"wrote payout record CSV: {csv_path} (1 row)")
 
 
 @payout.command("list")

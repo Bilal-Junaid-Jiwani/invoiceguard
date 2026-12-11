@@ -2280,3 +2280,44 @@ def notify_csv(invoice_id: int, client_name: str, channel: str,
         provider_sid or "",
     ]])
     return buf.getvalue()
+
+
+PAYOUT_RECORD_CSV_COLUMNS = [
+    "payout_id", "freelancer_id", "freelancer", "currency", "amount",
+    "paid_date", "method", "note", "outcome",
+]
+
+
+def payout_record_csv(rec: dict, freelancer_name: str = "") -> str:
+    """One manual payout as CSV — one row for one `payout record` run.
+
+    Slice #49 put a CSV export on the settle runs, but the manual
+    payout — `payout record`, the one command that records a single
+    hand-picked amount through the over-payout guard — still printed
+    its result as one text line only: an operator who paid a
+    freelancer by hand had no audit artifact of what was recorded
+    (which payout, which freelancer, how much, which currency, the
+    paid date, the method, the note) beyond the terminal scrollback.
+    Each row carries the recorded payout's id, the freelancer id and
+    name, the currency, the amount as a plain decimal string, the
+    paid date (the first ten characters of the stored timestamp,
+    exactly like the text line), the method and note (empty when
+    unset), and the outcome (``recorded``).
+
+    *rec* is the dict `DB.record_payout()` returns. Free-text cells
+    (freelancer name, method, note) are neutralized against CSV
+    formula injection (see `_csv_cell`). Read-only as a format: this
+    only formats the recorded payout, it never records anything.
+    """
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(PAYOUT_RECORD_CSV_COLUMNS)
+    w.writerow([_csv_cell(v) for v in [
+        rec["id"], rec["freelancer_id"], freelancer_name,
+        rec["currency"], _units(rec["amount_cents"]),
+        (rec.get("paid_at") or "")[:10],
+        rec.get("method") or "",
+        rec.get("note") or "",
+        "recorded",
+    ]])
+    return buf.getvalue()

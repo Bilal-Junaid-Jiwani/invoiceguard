@@ -6,6 +6,16 @@ description: InvoiceGuard release history — newest first, no fluff.
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.58.0] - 2026-12-11
+
+Agency-mode slice #51: CSV export for `payout record`. Slice #49 put a CSV export on the settle runs — but the manual payout, the one command that records a single hand-picked amount through the over-payout guard, still printed its result as one text line only: an operator who paid a freelancer by hand had no audit artifact of what was recorded (which payout, which freelancer, how much, which currency, the paid date, the method, the note) beyond the terminal scrollback. This slice adds `--csv PATH` to `payout record` — one row for the recorded payout, through one shared library call. With this, every command in the app that records money — settle runs and manual payouts alike — is now a spreadsheet.
+
+### Added
+- **`invoiceguard payout record --freelancer ID --amount N [--csv PATH]`** — one CSV row for the recorded payout, with the payout id, the freelancer id and name, the currency, the amount as a plain decimal string, the paid date, the method and note (empty when unset), and the outcome (`recorded`). `-` prints the CSV to stdout instead of the text line; a file path writes the file and still prints the text line with a `wrote payout record CSV` note. A refused payout (over the collected-minus-paid guard, unknown freelancer) writes no file, exactly like the text run records nothing. `reports.payout_record_csv(rec, freelancer_name="")` is the library call — it takes the dict `DB.record_payout()` returns. Pinned by a new test file `tests/test_payout_record_csv.py` (header + columns, unset method/note empty cells, file + stdout modes, over-payout and unknown-freelancer errors write no file, bare library call, CSV formula-injection neutralization). Docs: README payout record row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt.
+
+### Honest scope (0.58.0)
+- An audit artifact, not a workflow: the CSV records the payout as it was recorded — it transfers nothing and changes no schedule, so the over-payout guard still decides what may be recorded and a second manual payout is still a second payout. Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.57.0] - 2026-12-10
 
 Agency-mode slice #50: CSV export for `invoice notify`. Slices #48–#49 put a CSV export on the dunning run and the settle runs — but the manual reminder, the one command that sends an SMS/WhatsApp message on demand and records it in the `message_events` ledger, still printed its result as one text line only: an operator who sent a reminder on demand had no audit artifact of what went out (which invoice, which client, which channel, which phone, the provider's message id) beyond the terminal scrollback. This slice adds `--csv PATH` to `invoice notify` — one row for the send, through one shared library call. With this, every command in the app that sends something or prints facts about a run is now a spreadsheet.
