@@ -37,7 +37,8 @@ from .reports import (agency_summary, agency_summary_csv,
                       payout_suggestion_timing, payout_suggestions,
                       payout_suggestions_csv, payouts_csv,
                       project_list_csv, project_sign_status_csv,
-                      receivables_report, settle_payouts_csv)
+                      receivables_report, recorded_payment_csv,
+                      settle_payouts_csv)
 from .stripe_links import create_payment_link, default_due_date
 
 TEMPLATE_SOURCE = Path(__file__).resolve().parent / "email_templates"
@@ -97,6 +98,23 @@ def _csv_stdout(csv_path: str, csv_text: str) -> bool:
         return True
     Path(csv_path).write_text(csv_text, encoding="utf-8")
     return False
+
+
+def _recorded_payment_csv_text(db, inv, res) -> str:
+    """The `--csv` row for a just-recorded payment.
+
+    *inv* is the invoice row from before the payment, *res* the
+    dict `DB.record_payment()` returned. The payment row itself is
+    the newest ledger row (highest id — the one just inserted, even
+    if an older row carries a later `paid_at`).
+    """
+    payment = max(db.payments(inv["id"]), key=lambda p: p["id"])
+    project = db.get_project(inv["project_id"])
+    client = db.get_client(project["client_id"]) if project else None
+    return recorded_payment_csv(
+        payment, client["name"] if client else "", inv["currency"],
+        status=res["status"],
+        outstanding_cents=res["outstanding_cents"])
 
 
 @click.group()
@@ -2120,12 +2138,24 @@ def invoice_assign(invoice_id, freelancer_id, clear):
               help="Optional note (check number, bank reference, ...)")
 @click.option("--method", default="manual", show_default=True,
               help="Payment method label (manual, bank, stripe, ...)")
-def invoice_record_payment(invoice_id, amount, note, method):
+@click.option("--csv", "csv_path", default=None, metavar="PATH",
+              help="Also write the recorded payment as one CSV row to "
+                   "PATH ('-' prints the CSV instead of the text line)")
+def invoice_record_payment(invoice_id, amount, note, method, csv_path):
     """Record a (partial) payment against an invoice.
 
     A payment that clears the outstanding balance marks the invoice paid;
     otherwise the invoice becomes 'partially-paid' and dunning continues
-    against the remaining balance.
+    against the remaining balance. `--csv PATH` also writes the
+    recorded payment as a spreadsheet: one row with the payment id,
+    the invoice, the client, the currency, the amount, the paid
+    date, the method, the note, the status the payment left behind,
+    and the outstanding balance after it — the audit artifact of
+    the manual payment, like `payout record --csv` is for money
+    going out. `-` prints the CSV instead of the text line. A
+    refused payment (unknown invoice, overpaying the outstanding
+    balance, void or already-paid invoice) writes no file, exactly
+    like the text run records nothing.
     """
     db = _db()
     inv = db.get_invoice(invoice_id)
@@ -2138,7 +2168,11 @@ def invoice_record_payment(invoice_id, amount, note, method):
     except ValueError as e:
         db.close()
         raise click.ClickException(str(e))
+    csv_text = (_recorded_payment_csv_text(db, inv, res)
+                if csv_path else None)
     db.close()
+    if csv_path and _csv_stdout(csv_path, csv_text):
+        return
     if res["status"] == "paid":
         click.echo(f"invoice #{invoice_id}: recorded "
                    f"{money(cents, inv['currency'])} — paid in full")
@@ -2147,13 +2181,26 @@ def invoice_record_payment(invoice_id, amount, note, method):
                    f"{money(cents, inv['currency'])} — "
                    f"{money(res['outstanding_cents'], inv['currency'])} "
                    f"still outstanding")
+    if csv_path:
+        click.echo(f"wrote invoice record-payment CSV: {csv_path} "
+                   f"(1 row)")
 
 
 @invoice.command("mark-paid")
 @click.argument("invoice_id", type=int)
-def invoice_mark_paid(invoice_id):
+@click.option("--csv", "csv_path", default=None, metavar="PATH",
+              help="Also write the recorded payment as one CSV row to "
+                   "PATH ('-' prints the CSV instead of the text line)")
+def invoice_mark_paid(invoice_id, csv_path):
     """Manually mark an invoice as paid (records the full outstanding
-    balance in the payment ledger)."""
+    balance in the payment ledger).
+
+    `--csv PATH` also writes the recorded payment as a spreadsheet:
+    the same one-row audit artifact `invoice record-payment --csv`
+    writes, with the status `paid` and an outstanding balance of
+    zero. `-` prints the CSV instead of the text line. A refused
+    run (unknown, void, or already-paid invoice) writes no file.
+    """
     db = _db()
     inv = db.get_invoice(invoice_id)
     if not inv:
@@ -2166,9 +2213,15 @@ def invoice_mark_paid(invoice_id):
     except ValueError as e:
         db.close()
         raise click.ClickException(str(e))
+    csv_text = (_recorded_payment_csv_text(db, inv, res)
+                if csv_path else None)
     db.close()
+    if csv_path and _csv_stdout(csv_path, csv_text):
+        return
     click.echo(f"invoice #{invoice_id} marked paid "
                f"({money(res['paid_cents'], inv['currency'])})")
+    if csv_path:
+        click.echo(f"wrote invoice mark-paid CSV: {csv_path} (1 row)")
 
 
 @invoice.command("void")

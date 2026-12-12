@@ -2321,3 +2321,58 @@ def payout_record_csv(rec: dict, freelancer_name: str = "") -> str:
         "recorded",
     ]])
     return buf.getvalue()
+
+
+RECORDED_PAYMENT_CSV_COLUMNS = [
+    "payment_id", "invoice_id", "client", "currency", "amount",
+    "paid_date", "method", "note", "status", "outstanding", "outcome",
+]
+
+
+def recorded_payment_csv(payment: dict, client_name: str = "",
+                         currency: str = "", status: str = "",
+                         outstanding_cents: int | None = None) -> str:
+    """One recorded payment as CSV — one row for one
+    `invoice record-payment` / `invoice mark-paid` run.
+
+    Slice #51 put a CSV export on `payout record` and claimed every
+    command that records money was now a spreadsheet — but that was
+    only the money going out. The two commands that record money
+    coming in, `invoice record-payment` (a hand-picked partial or
+    full amount) and `invoice mark-paid` (the full outstanding
+    balance), still printed their result as one text line only: an
+    operator who banked a client's cheque had no audit artifact of
+    what was recorded (which payment, which invoice, which client,
+    how much, which currency, the method, the note, what was left
+    outstanding) beyond the terminal scrollback. Each row carries
+    the recorded payment's id, the invoice id, the client, the
+    currency, the amount as a plain decimal string, the paid date
+    (the first ten characters of the stored timestamp), the method
+    and note (empty when unset), the invoice status the payment
+    left behind (``paid`` / ``partially-paid``), the outstanding
+    balance after it as a plain decimal string, and the outcome
+    (``recorded``).
+
+    *payment* is one row of the payment ledger, as `DB.payments()`
+    returns it; *status* and *outstanding_cents* are the invoice
+    state the payment left behind (empty cells when not passed).
+    Free-text cells (client name, method, note) are neutralized
+    against CSV formula injection (see `_csv_cell`). Read-only as
+    a format: this only formats the recorded payment, it never
+    records anything.
+    """
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(RECORDED_PAYMENT_CSV_COLUMNS)
+    w.writerow([_csv_cell(v) for v in [
+        payment["id"], payment["invoice_id"], client_name,
+        currency, _units(payment["amount_cents"]),
+        (payment.get("paid_at") or "")[:10],
+        payment.get("method") or "",
+        payment.get("note") or "",
+        status,
+        _units(outstanding_cents)
+        if outstanding_cents is not None else "",
+        "recorded",
+    ]])
+    return buf.getvalue()

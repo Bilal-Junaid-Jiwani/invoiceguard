@@ -62,6 +62,7 @@ tests/test_invoice_list_csv.py
 tests/test_invoice_list_timing.py
 tests/test_invoice_notify_csv.py
 tests/test_invoice_payments_csv.py
+tests/test_invoice_record_payment_csv.py
 tests/test_invoice_report_csv_timing.py
 tests/test_invoice_report_payments_csv_timing.py
 tests/test_invoice_report_summary_csv.py
