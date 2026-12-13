@@ -2096,6 +2096,146 @@ def invoice_list(as_of, freelancer_id, csv_path):
                    f"({len(rows)} rows)")
 
 
+@invoice.command("show")
+@click.argument("invoice_id", type=int)
+@click.option("--as-of", "as_of", default=None,
+              help="Project days overdue, late fees, and payout "
+                   "timing as of YYYY-MM-DD (default: today)")
+def invoice_show(invoice_id, as_of):
+    """Show one invoice in full, without opening the dashboard.
+
+    The CLI mirror of the dashboard detail page: client, project,
+    freelancer (with the same per-currency payout timing
+    `invoice list` appends, from the same `agency summary` rows),
+    amount / paid / outstanding from the payment ledger, due date
+    with days overdue, accrued late fees and total due under
+    contract \u00a73, the payment ledger oldest first, and the
+    escalation + SMS/WhatsApp reminder history. `--as-of` projects
+    the days-overdue, late-fee, and payout-timing figures to that
+    day; an invalid date is a clean error, not a traceback.
+    Read-only.
+    """
+    if as_of:
+        try:
+            date.fromisoformat(as_of[:10])
+        except ValueError:
+            raise click.ClickException(
+                f"bad --as-of date {as_of!r} \u2014 use YYYY-MM-DD")
+    db = _db()
+    full = db.invoice_full(invoice_id)
+    if not full:
+        db.close()
+        raise click.ClickException(f"no invoice #{invoice_id}")
+    events = db.dunning_events(invoice_id)
+    messages = db.messages(invoice_id)
+    timing = {}
+    if full["freelancer_id"] is not None:
+        try:
+            timing = {(r["freelancer_id"], r["currency"]): r
+                      for r in agency_summary(db, as_of=as_of)
+                      if r["currency"]}
+        except ValueError as e:
+            db.close()
+            raise click.ClickException(str(e))
+    db.close()
+    effective_as_of = as_of[:10] if as_of else date.today().isoformat()
+    as_of_date = date.fromisoformat(effective_as_of)
+    cur = full["currency"]
+    summary = late_fee_summary(full, as_of=as_of)
+
+    click.echo(f"invoice #{invoice_id} ({full['kind']}) "
+               f"\u2014 {full['status']}")
+    client = full["client_name"]
+    if full["client_email"]:
+        client += f" <{full['client_email']}>"
+    click.echo(f"  client:      {client}")
+    click.echo(f"  project:     {full['project_title']}")
+    if full["freelancer_name"]:
+        timing_txt = ""
+        t = timing.get((full["freelancer_id"], cur), {})
+        status = t.get("payout_status")
+        if status == "overdue":
+            timing_txt = (f"  payout overdue "
+                          f"(missed {t['missed_payout_date']})")
+        elif status == "due":
+            timing_txt = (f"  payout due "
+                          f"(next payout {t['next_payout_date']})")
+        elif status == "upcoming":
+            timing_txt = (f"  payout upcoming "
+                          f"(next payout {t['next_payout_date']})")
+        elif status == "settled":
+            timing_txt = "  payout settled"
+        elif status == "no schedule":
+            timing_txt = "  payout no schedule"
+        click.echo(f"  freelancer:  {full['freelancer_name']}"
+                   + timing_txt)
+    else:
+        click.echo("  freelancer:  unassigned")
+    click.echo(f"  amount:      {money(full['amount_cents'], cur)}")
+    click.echo(f"  paid:        {money(full['paid_cents'], cur)}")
+    click.echo(f"  outstanding: "
+               f"{money(full['outstanding_cents'], cur)}")
+    due_txt = full["due_date"] or "\u2014"
+    if full["due_date"]:
+        due = date.fromisoformat(full["due_date"][:10])
+        if (full["status"] in ("sent", "overdue", "partially-paid")
+                and full["outstanding_cents"] > 0):
+            delta = (as_of_date - due).days
+            if delta > 0:
+                due_txt += (f" ({delta} day{'s' if delta != 1 else ''} "
+                            f"overdue as of {effective_as_of})")
+            elif delta == 0:
+                due_txt += f" (due today, {effective_as_of})"
+            else:
+                due_txt += (f" (due in {-delta} "
+                            f"day{'s' if delta != -1 else ''} "
+                            f"as of {effective_as_of})")
+        elif (full["status"] == "paid" and full["paid_at"]
+              and date.fromisoformat(full["paid_at"][:10]) > due):
+            due_txt += " (paid late)"
+    click.echo(f"  due:         {due_txt}")
+    if full["sent_at"]:
+        click.echo(f"  sent:        {full['sent_at'][:10]}")
+    if full["paid_at"]:
+        click.echo(f"  paid in full: {full['paid_at'][:10]}")
+    click.echo(f"  contract:    "
+               f"{'acknowledged' if full['contract_ack'] else 'not acknowledged'}")
+    if full["stripe_url"]:
+        click.echo(f"  pay link:    {full['stripe_url']}")
+    click.echo(f"  late fees:   {money(summary['fees_cents'], cur)} "
+               f"accrued as of {effective_as_of} "
+               f"(total due {money(summary['total_cents'], cur)})")
+    click.echo("  payments:")
+    if full["payments"]:
+        for pay in full["payments"]:
+            line = (f"    {pay['paid_at'][:10]}  "
+                    f"{money(pay['amount_cents'], cur)}  "
+                    f"{pay['method']}")
+            if pay["note"]:
+                line += f"  {pay['note']}"
+            click.echo(line)
+    else:
+        click.echo("    none recorded")
+    stage_labels = {"day1": "Day 1", "day7": "Day 7",
+                    "day15": "Day 15", "manual": "Manual"}
+    click.echo("  escalation:")
+    if events:
+        for e in events:
+            label = stage_labels.get(e["stage"], e["stage"])
+            click.echo(f"    {label} notice sent {e['sent_at'][:10]}")
+    else:
+        click.echo("    none sent")
+    if messages:
+        click.echo("  reminders:")
+        for m in messages:
+            channel = {"sms": "SMS",
+                       "whatsapp": "WhatsApp"}.get(m["channel"],
+                                                    m["channel"])
+            label = stage_labels.get(m["stage"], m["stage"])
+            click.echo(f"    {channel} reminder \u2014 {label} "
+                       f"sent {m['sent_at'][:10]} to {m['to_addr']}")
+
+
 @invoice.command("assign")
 @click.argument("invoice_id", type=int)
 @click.option("--freelancer", "freelancer_id", type=int, default=None,

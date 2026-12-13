@@ -1038,6 +1038,20 @@ class DB:
         ).fetchall()
         return {r["stage"] for r in rows}
 
+    def dunning_events(self, invoice_id: int) -> list[dict]:
+        """Dunning escalation ledger rows for one invoice, oldest first.
+
+        The dated mirror of `sent_stages()` (which only answers which
+        stages went out) — the read behind `invoice show`'s escalation
+        lines, mirroring the dashboard's `web.db.dunning_events()`.
+        """
+        rows = self.conn.execute(
+            "SELECT stage, sent_at FROM dunning_events "
+            "WHERE invoice_id = ? ORDER BY sent_at ASC, id ASC",
+            (invoice_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
     # -- message events (SMS / WhatsApp) ------------------------------
     def record_message(self, invoice_id: int, channel: str, stage: str,
                        to_addr: str, provider_sid: str | None = None) -> None:
