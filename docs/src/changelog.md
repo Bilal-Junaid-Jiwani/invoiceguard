@@ -6,6 +6,16 @@ description: InvoiceGuard release history — newest first, no fluff.
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.61.0] - 2026-12-14
+
+Agency-mode slice #54: `client show` — one client in full from the CLI. `freelancer show` (v0.9.0) and `invoice show` (v0.60.0) both existed, but a client was still one line in `client list`: checking what one client owed, which projects and invoices stood where, and what dunning policy actually applied meant cross-referencing `invoice list`, `invoice report`, and the list's `[dunning ...]` marker. This slice adds the client-side mirror of the other two show views.
+
+### Added
+- **`invoiceguard client show ID [--as-of DATE]`** — contact details (email/phone printed as `(none)` when unset — an email-less client is skipped by dunning, so the gap is shown, not hidden), the effective dunning policy with any per-client overrides named (`global defaults` vs `custom: day7`), per-currency billed / collected / outstanding totals with open and overdue counts, accrued late fees and total due under contract §3 agreeing with `invoice late-fees` invoice by invoice (billable invoices only — drafts and voids excluded from totals, currencies never mixed), then the client's projects (value, contract acknowledgment) and every invoice on them (kind, status, amount, collected, outstanding, due date with days overdue; drafts and voids listed so the operator sees them). `--as-of` projects the days-overdue and late-fee figures to that day; an invalid date and an unknown client are clean errors. `reports.client_summary(db, client_id, as_of=None)` is the library read. Pinned by a new test file `tests/test_client_show.py` (full partially-paid view, custom policy + missing contact + empty states, drafts/voids listed but not totalled, multi-currency never mixed, late fees agreeing with the late-fees math, unknown-client and bad-`--as-of` errors, other clients' invoices excluded). Docs: README client show row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt.
+
+### Honest scope (0.61.0)
+- A view, not a workflow: `client show` records nothing and sends nothing — chasing is still `check-due` / `invoice notify`, recording a payment is still `invoice record-payment` / `mark-paid`, and changing the policy is still `client set-dunning-policy`. Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.60.0] - 2026-12-13
 
 Agency-mode slice #53: `invoice show` — one invoice in full from the CLI. The CSV arc is complete (every view, run, send, and money-recording command is a spreadsheet), but one plain gap remained: the dashboard detail page was the only full view of a single invoice. From the terminal an operator had `invoice list` (one line per invoice), `invoice late-fees` (the accrual only), and `invoice report` (open invoices only, aggregated) — checking what one invoice actually stood at meant starting the dashboard. This slice adds the CLI mirror of the detail page.

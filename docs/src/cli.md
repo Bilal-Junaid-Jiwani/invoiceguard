@@ -21,6 +21,7 @@ invoiceguard client set-phone 1 [--phone +15551234567]   # omit --phone to clear
 invoiceguard client set-email 1 [--email billing@acme.com]     # omit --email to clear
 invoiceguard client set-dunning-policy 1 [--day1 N] [--day7 N] [--day15 N] [--reset]
 invoiceguard client list [--csv PATH]   # CSV in v0.43.0
+invoiceguard client show 1 [--as-of 2026-12-14]   # v0.61.0
 ```
 
 - `add` requires `--name`; `--email` is optional (needed later for dunning emails). `--phone` (E.164 form) enables SMS/WhatsApp escalation for that client; invalid numbers are rejected.
@@ -28,6 +29,7 @@ invoiceguard client list [--csv PATH]   # CSV in v0.43.0
 - `set-email` updates or clears the email address of an existing client (dunning).
 - `set-dunning-policy` sets per-client dunning stage thresholds (v0.7.0, agency mode): each `--dayN` is the days-overdue threshold for that stage; `0` disables the stage for that client; omit a flag to leave it unchanged. Thresholds must stay in escalation order (day1 → day7 → day15); negative values are rejected. `--reset` clears overrides back to the global defaults (1/7/15).
 - `list` prints `#id  name  email  phone` rows, plus a `[dunning ...]` marker for clients with policy overrides. `--csv PATH` (v0.43.0) exports the same list as a spreadsheet: one row per client with the same columns the text lines print plus the dunning-policy overrides per stage (`off` when disabled, empty at the global default). `-` prints the CSV to stdout instead of the text list; a file path writes the file and still prints the text list. CSV exports neutralize spreadsheet formula injection (see `report`).
+- `show` (v0.61.0) prints one client in full — the client-side mirror of `freelancer show` / `invoice show`: contact details (email/phone as `(none)` when unset, since an email-less client is skipped by dunning), the effective dunning policy with any per-client overrides named, per-currency billed / collected / outstanding totals with open and overdue counts, accrued late fees and total due under contract §3 (billable invoices only — drafts and voids excluded from totals, currencies never mixed), then the client's projects and every invoice on them (drafts and voids listed). `--as-of YYYY-MM-DD` projects days overdue and late fees (default: today); an invalid date and an unknown client are clean errors. Read-only.
 
 ## `freelancer` (v0.8.0, agency mode)
 

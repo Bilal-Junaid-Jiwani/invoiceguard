@@ -2376,3 +2376,86 @@ def recorded_payment_csv(payment: dict, client_name: str = "",
         "recorded",
     ]])
     return buf.getvalue()
+
+
+OPEN_INVOICE_STATUSES = ("sent", "overdue", "partially-paid")
+
+
+def client_summary(db: DB, client_id: int,
+                   as_of: str | date | None = None) -> dict:
+    """One client in full: contact row, projects, invoices, totals.
+
+    The library read behind `client show` — the client-side mirror
+    of `freelancer_earnings()` / `invoice show`. Returns the client
+    row as a dict, the client's projects (id order), every invoice
+    on those projects (id order, drafts and voids included so the
+    operator sees them, each with paid/outstanding from the payment
+    ledger and accrued late fees under contract §3), and one totals
+    row per currency. Totals count billable invoices only — drafts
+    (not yet bills) and voids (cancelled) are excluded, the same
+    convention `freelancer_earnings()` uses; currencies are never
+    mixed. Late fees accrue only on open invoices (sent / overdue /
+    partially-paid with a balance), projected to *as_of* (default
+    today) through the same `late_fee_summary()` the `invoice
+    late-fees` view uses, so the totals agree with it invoice by
+    invoice. Raises ValueError for an unknown client or a bad
+    *as_of* date. Read-only.
+    """
+    client = db.get_client(client_id)
+    if not client:
+        raise ValueError(f"no client #{client_id}")
+    as_of_date = _as_date(as_of) if as_of else date.today()
+    projects = [dict(r) for r in db.conn.execute(
+        "SELECT * FROM projects WHERE client_id = ? ORDER BY id",
+        (client_id,)).fetchall()]
+    invoices = []
+    for r in db.conn.execute(
+            """SELECT i.*, p.title AS project_title, p.late_fee_pct,
+                      p.late_fee_grace_days
+               FROM invoices i
+               JOIN projects p ON p.id = i.project_id
+               WHERE p.client_id = ?
+               ORDER BY i.id""", (client_id,)).fetchall():
+        inv = dict(r)
+        inv["paid_cents"] = db.paid_cents(inv["id"])
+        inv["outstanding_cents"] = (inv["amount_cents"]
+                                    - inv["paid_cents"])
+        inv["is_open"] = (inv["status"] in OPEN_INVOICE_STATUSES
+                          and inv["outstanding_cents"] > 0)
+        inv["days_overdue"] = None
+        if inv["is_open"] and inv["due_date"]:
+            inv["days_overdue"] = (as_of_date
+                                   - _as_date(inv["due_date"])).days
+        inv["fees_cents"] = (
+            late_fee_summary(inv, as_of=as_of_date)["fees_cents"]
+            if inv["is_open"] else 0)
+        invoices.append(inv)
+    currencies: dict[str, dict] = {}
+    for inv in invoices:
+        if inv["status"] in ("draft", "void"):
+            continue
+        row = currencies.setdefault(inv["currency"], {
+            "currency": inv["currency"], "invoice_count": 0,
+            "open_count": 0, "overdue_count": 0, "billed_cents": 0,
+            "collected_cents": 0, "outstanding_cents": 0,
+            "fees_cents": 0, "total_due_cents": 0})
+        row["invoice_count"] += 1
+        row["billed_cents"] += inv["amount_cents"]
+        row["collected_cents"] += inv["paid_cents"]
+        row["outstanding_cents"] += inv["outstanding_cents"]
+        row["fees_cents"] += inv["fees_cents"]
+        if inv["is_open"]:
+            row["open_count"] += 1
+            if inv["days_overdue"] is not None \
+                    and inv["days_overdue"] > 0:
+                row["overdue_count"] += 1
+    for row in currencies.values():
+        row["total_due_cents"] = (row["outstanding_cents"]
+                                  + row["fees_cents"])
+    return {
+        "client": dict(client),
+        "projects": projects,
+        "invoices": invoices,
+        "currencies": [currencies[c] for c in sorted(currencies)],
+        "as_of": as_of_date.isoformat(),
+    }

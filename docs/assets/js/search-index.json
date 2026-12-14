@@ -137,7 +137,7 @@
     "text": "Exit behavior"
    }
   ],
-  "text": "The CLI entry point is invoiceguard (installed by pip). All commands below are from v0.10.0 — run invoiceguard --help or invoiceguard <group> --help for the same text locally. init invoiceguard init Creates ~/.invoiceguard/ : the config template, an empty SQLite database, and the three dunning email templates. Idempotent — existing files are left alone. client invoiceguard client add --name \"Acme Corp\" --email \"billing@acme.com\" [--phone +15551234567] invoiceguard client set-phone 1 [--phone +15551234567] # omit --phone to clear invoiceguard client set-email 1 [--email billing@acme.com] # omit --email to clear invoiceguard client set-dunning-policy 1 [--day1 N] [--day7 N] [--day15 N] [--reset] invoiceguard client list [--csv PATH] # CSV in v0.43.0 add requires --name ; --email is optional (needed later for dunning emails). --phone (E.164 form) enables SMS/WhatsApp escalation for that client; invalid numbers are rejected. set-phone updates or clears the phone number of an existing client. set-email updates or clears the email address of an existing client (dunning). set-dunning-policy sets per-client dunning stage thresholds (v0.7.0, agency mode): each --dayN is the days-overdue threshold for that stage; 0 disables the stage for that client; omit a flag to leave it unchanged. Thresholds must stay in escalation order (day1 → day7 → day15); negative values are rejected. --reset clears overrides back to the global defaults (1/7/15). list prints #id name email phone rows, plus a [dunning ...] marker for clients with policy overrides. --csv PATH (v0.43.0) exports the same list as a spreadsheet: one row per client with the same columns the text lines print plus the dunning-policy overrides per stage ( off when disabled, empty at the global default). - prints the CSV to stdout instead of the text list; a file path writes the file and still prints the text list. CSV exports neutralize spreadsheet formula injection (see report ). freelancer (v0.8.0, agency mode) invoiceguard freelancer add --name \"Ali R.\" [--email ali@example.com] [--phone +15551234567] [--split-pct 70] invoiceguard freelancer set-email 1 [--email ali@example.com] # omit --email to clear invoiceguard freelancer set-phone 1 [--phone +15551234567] # omit --phone to clear invoiceguard freelancer set-split 1 --split-pct 70 # v0.11.0 invoiceguard freelancer list [--as-of 2026-10-28] [--csv PATH] # timing in v0.25.0, CSV in v0.38.0 invoiceguard freelancer show 1 [--as-of 2026-10-28] [--csv PATH] [--invoices-csv PATH] [--payouts-csv PATH] # v0.9.0, CSV in v0.39.0, invoices CSV in v0.40.0, payouts CSV in v0.41.1 The agency roster: one row per team member. add requires --name ; --phone must be E.164 (invalid numbers are rejected). list prints #id name email phone rows. Each line also carries payout timing (v0.25.0): due, overdue (with the missed run date), upcoming, settled, or no schedule — the most urgent status across the freelancer's currencies, taken from the same payout_schedule_timing() rollup payout schedule uses, derived from the exact payout due / overdue rules as of --as-of (default: today); an invalid date is a clean error, and freelancers with no billable invoices carry no timing phrase. --csv PATH (v0.38.0) exports the same roster as a spreadsheet: one row per freelancer, in the same order the text list prints them, with the same columns the text lines print (freelancer, email, phone, split) and the same timing in trailing payout_status / payout_date columns — the missed run date when overdue, the next payout date when due or upcoming, empty for settled / no schedule. No-split rows carry an empty split_pct cell; freelancers with no billable invoices carry empty timing cells. - prints the CSV to stdout instead of the text list; a file path writes the file and still prints the text list. An empty roster exports a header-only CSV. CSV exports neutralize spreadsheet formula injection (see report ). Read-only. show (v0.9.0; payouts added in v0.10.0, revenue splits in v0"
+  "text": "The CLI entry point is invoiceguard (installed by pip). All commands below are from v0.10.0 — run invoiceguard --help or invoiceguard <group> --help for the same text locally. init invoiceguard init Creates ~/.invoiceguard/ : the config template, an empty SQLite database, and the three dunning email templates. Idempotent — existing files are left alone. client invoiceguard client add --name \"Acme Corp\" --email \"billing@acme.com\" [--phone +15551234567] invoiceguard client set-phone 1 [--phone +15551234567] # omit --phone to clear invoiceguard client set-email 1 [--email billing@acme.com] # omit --email to clear invoiceguard client set-dunning-policy 1 [--day1 N] [--day7 N] [--day15 N] [--reset] invoiceguard client list [--csv PATH] # CSV in v0.43.0 invoiceguard client show 1 [--as-of 2026-12-14] # v0.61.0 add requires --name ; --email is optional (needed later for dunning emails). --phone (E.164 form) enables SMS/WhatsApp escalation for that client; invalid numbers are rejected. set-phone updates or clears the phone number of an existing client. set-email updates or clears the email address of an existing client (dunning). set-dunning-policy sets per-client dunning stage thresholds (v0.7.0, agency mode): each --dayN is the days-overdue threshold for that stage; 0 disables the stage for that client; omit a flag to leave it unchanged. Thresholds must stay in escalation order (day1 → day7 → day15); negative values are rejected. --reset clears overrides back to the global defaults (1/7/15). list prints #id name email phone rows, plus a [dunning ...] marker for clients with policy overrides. --csv PATH (v0.43.0) exports the same list as a spreadsheet: one row per client with the same columns the text lines print plus the dunning-policy overrides per stage ( off when disabled, empty at the global default). - prints the CSV to stdout instead of the text list; a file path writes the file and still prints the text list. CSV exports neutralize spreadsheet formula injection (see report ). show (v0.61.0) prints one client in full — the client-side mirror of freelancer show / invoice show : contact details (email/phone as (none) when unset, since an email-less client is skipped by dunning), the effective dunning policy with any per-client overrides named, per-currency billed / collected / outstanding totals with open and overdue counts, accrued late fees and total due under contract §3 (billable invoices only — drafts and voids excluded from totals, currencies never mixed), then the client's projects and every invoice on them (drafts and voids listed). --as-of YYYY-MM-DD projects days overdue and late fees (default: today); an invalid date and an unknown client are clean errors. Read-only. freelancer (v0.8.0, agency mode) invoiceguard freelancer add --name \"Ali R.\" [--email ali@example.com] [--phone +15551234567] [--split-pct 70] invoiceguard freelancer set-email 1 [--email ali@example.com] # omit --email to clear invoiceguard freelancer set-phone 1 [--phone +15551234567] # omit --phone to clear invoiceguard freelancer set-split 1 --split-pct 70 # v0.11.0 invoiceguard freelancer list [--as-of 2026-10-28] [--csv PATH] # timing in v0.25.0, CSV in v0.38.0 invoiceguard freelancer show 1 [--as-of 2026-10-28] [--csv PATH] [--invoices-csv PATH] [--payouts-csv PATH] # v0.9.0, CSV in v0.39.0, invoices CSV in v0.40.0, payouts CSV in v0.41.1 The agency roster: one row per team member. add requires --name ; --phone must be E.164 (invalid numbers are rejected). list prints #id name email phone rows. Each line also carries payout timing (v0.25.0): due, overdue (with the missed run date), upcoming, settled, or no schedule — the most urgent status across the freelancer's currencies, taken from the same payout_schedule_timing() rollup payout schedule uses, derived from the exact payout due / overdue rules as of --as-of (default: today); an invalid date is a clean error, and freelancers with no billable invoices carry no timing phrase. --csv PATH (v0.38.0) e"
  },
  {
   "url": "dashboard.html",
@@ -365,11 +365,23 @@
   "description": "InvoiceGuard release history — newest first, no fluff.",
   "headings": [
    {
+    "id": "0610---2026-12-14",
+    "text": "[0.61.0] - 2026-12-14"
+   },
+   {
+    "id": "added",
+    "text": "Added"
+   },
+   {
+    "id": "honest-scope-0610",
+    "text": "Honest scope (0.61.0)"
+   },
+   {
     "id": "0600---2026-12-13",
     "text": "[0.60.0] - 2026-12-13"
    },
    {
-    "id": "added",
+    "id": "added-2",
     "text": "Added"
    },
    {
@@ -381,7 +393,7 @@
     "text": "[0.59.0] - 2026-12-12"
    },
    {
-    "id": "added-2",
+    "id": "added-3",
     "text": "Added"
    },
    {
@@ -393,7 +405,7 @@
     "text": "[0.58.0] - 2026-12-11"
    },
    {
-    "id": "added-3",
+    "id": "added-4",
     "text": "Added"
    },
    {
@@ -405,7 +417,7 @@
     "text": "[0.57.0] - 2026-12-10"
    },
    {
-    "id": "added-4",
+    "id": "added-5",
     "text": "Added"
    },
    {
@@ -417,7 +429,7 @@
     "text": "[0.56.0] - 2026-12-09"
    },
    {
-    "id": "added-5",
+    "id": "added-6",
     "text": "Added"
    },
    {
@@ -429,7 +441,7 @@
     "text": "[0.55.0] - 2026-12-08"
    },
    {
-    "id": "added-6",
+    "id": "added-7",
     "text": "Added"
    },
    {
@@ -441,7 +453,7 @@
     "text": "[0.54.0] - 2026-12-07"
    },
    {
-    "id": "added-7",
+    "id": "added-8",
     "text": "Added"
    },
    {
@@ -453,7 +465,7 @@
     "text": "[0.53.0] - 2026-12-06"
    },
    {
-    "id": "added-8",
+    "id": "added-9",
     "text": "Added"
    },
    {
@@ -465,7 +477,7 @@
     "text": "[0.52.0] - 2026-12-05"
    },
    {
-    "id": "added-9",
+    "id": "added-10",
     "text": "Added"
    },
    {
@@ -477,7 +489,7 @@
     "text": "[0.51.0] - 2026-12-04"
    },
    {
-    "id": "added-10",
+    "id": "added-11",
     "text": "Added"
    },
    {
@@ -489,7 +501,7 @@
     "text": "[0.50.0] - 2026-12-03"
    },
    {
-    "id": "added-11",
+    "id": "added-12",
     "text": "Added"
    },
    {
@@ -501,7 +513,7 @@
     "text": "[0.49.0] - 2026-12-02"
    },
    {
-    "id": "added-12",
+    "id": "added-13",
     "text": "Added"
    },
    {
@@ -517,7 +529,7 @@
     "text": "[0.48.0] - 2026-12-01"
    },
    {
-    "id": "added-13",
+    "id": "added-14",
     "text": "Added"
    },
    {
@@ -529,7 +541,7 @@
     "text": "[0.47.0] - 2026-11-30"
    },
    {
-    "id": "added-14",
+    "id": "added-15",
     "text": "Added"
    },
    {
@@ -541,7 +553,7 @@
     "text": "[0.46.0] - 2026-11-29"
    },
    {
-    "id": "added-15",
+    "id": "added-16",
     "text": "Added"
    },
    {
@@ -553,7 +565,7 @@
     "text": "[0.45.0] - 2026-11-28"
    },
    {
-    "id": "added-16",
+    "id": "added-17",
     "text": "Added"
    },
    {
@@ -565,7 +577,7 @@
     "text": "[0.44.0] - 2026-11-27"
    },
    {
-    "id": "added-17",
+    "id": "added-18",
     "text": "Added"
    },
    {
@@ -577,7 +589,7 @@
     "text": "[0.43.0] - 2026-11-26"
    },
    {
-    "id": "added-18",
+    "id": "added-19",
     "text": "Added"
    },
    {
@@ -589,7 +601,7 @@
     "text": "[0.42.0] - 2026-11-25"
    },
    {
-    "id": "added-19",
+    "id": "added-20",
     "text": "Added"
    },
    {
@@ -601,7 +613,7 @@
     "text": "[0.41.1] - 2026-11-24"
    },
    {
-    "id": "added-20",
+    "id": "added-21",
     "text": "Added"
    },
    {
@@ -617,7 +629,7 @@
     "text": "Fixed"
    },
    {
-    "id": "added-21",
+    "id": "added-22",
     "text": "Added"
    },
    {
@@ -629,7 +641,7 @@
     "text": "[0.40.0] - 2026-11-23"
    },
    {
-    "id": "added-22",
+    "id": "added-23",
     "text": "Added"
    },
    {
@@ -641,7 +653,7 @@
     "text": "[0.39.0] - 2026-11-22"
    },
    {
-    "id": "added-23",
+    "id": "added-24",
     "text": "Added"
    },
    {
@@ -653,7 +665,7 @@
     "text": "[0.38.0] - 2026-11-21"
    },
    {
-    "id": "added-24",
+    "id": "added-25",
     "text": "Added"
    },
    {
@@ -665,7 +677,7 @@
     "text": "[0.37.0] - 2026-11-20"
    },
    {
-    "id": "added-25",
+    "id": "added-26",
     "text": "Added"
    },
    {
@@ -681,7 +693,7 @@
     "text": "[0.36.0] - 2026-11-19"
    },
    {
-    "id": "added-26",
+    "id": "added-27",
     "text": "Added"
    },
    {
@@ -693,7 +705,7 @@
     "text": "[0.35.0] - 2026-11-18"
    },
    {
-    "id": "added-27",
+    "id": "added-28",
     "text": "Added"
    },
    {
@@ -705,7 +717,7 @@
     "text": "[0.34.0] - 2026-11-17"
    },
    {
-    "id": "added-28",
+    "id": "added-29",
     "text": "Added"
    },
    {
@@ -717,7 +729,7 @@
     "text": "[0.33.0] - 2026-11-16"
    },
    {
-    "id": "added-29",
+    "id": "added-30",
     "text": "Added"
    },
    {
@@ -729,7 +741,7 @@
     "text": "[0.32.0] - 2026-11-15"
    },
    {
-    "id": "added-30",
+    "id": "added-31",
     "text": "Added"
    },
    {
@@ -741,7 +753,7 @@
     "text": "[0.31.0] - 2026-11-14"
    },
    {
-    "id": "added-31",
+    "id": "added-32",
     "text": "Added"
    },
    {
@@ -753,7 +765,7 @@
     "text": "[0.30.0] - 2026-11-13"
    },
    {
-    "id": "added-32",
+    "id": "added-33",
     "text": "Added"
    },
    {
@@ -765,7 +777,7 @@
     "text": "[0.29.0] - 2026-11-12"
    },
    {
-    "id": "added-33",
+    "id": "added-34",
     "text": "Added"
    },
    {
@@ -777,7 +789,7 @@
     "text": "[0.28.0] - 2026-11-11"
    },
    {
-    "id": "added-34",
+    "id": "added-35",
     "text": "Added"
    },
    {
@@ -789,7 +801,7 @@
     "text": "[0.27.0] - 2026-11-10"
    },
    {
-    "id": "added-35",
+    "id": "added-36",
     "text": "Added"
    },
    {
@@ -801,7 +813,7 @@
     "text": "[0.26.0] - 2026-11-09"
    },
    {
-    "id": "added-36",
+    "id": "added-37",
     "text": "Added"
    },
    {
@@ -821,7 +833,7 @@
     "text": "[0.25.0] - 2026-11-07"
    },
    {
-    "id": "added-37",
+    "id": "added-38",
     "text": "Added"
    },
    {
@@ -833,7 +845,7 @@
     "text": "[0.24.0] - 2026-11-06"
    },
    {
-    "id": "added-38",
+    "id": "added-39",
     "text": "Added"
    },
    {
@@ -845,7 +857,7 @@
     "text": "[0.23.0] - 2026-11-05"
    },
    {
-    "id": "added-39",
+    "id": "added-40",
     "text": "Added"
    },
    {
@@ -857,7 +869,7 @@
     "text": "[0.22.0] - 2026-11-04"
    },
    {
-    "id": "added-40",
+    "id": "added-41",
     "text": "Added"
    },
    {
@@ -869,7 +881,7 @@
     "text": "[0.21.0] - 2026-11-03"
    },
    {
-    "id": "added-41",
+    "id": "added-42",
     "text": "Added"
    },
    {
@@ -881,7 +893,7 @@
     "text": "[0.20.0] - 2026-11-02"
    },
    {
-    "id": "added-42",
+    "id": "added-43",
     "text": "Added"
    },
    {
@@ -893,7 +905,7 @@
     "text": "[0.19.0] - 2026-11-01"
    },
    {
-    "id": "added-43",
+    "id": "added-44",
     "text": "Added"
    },
    {
@@ -905,7 +917,7 @@
     "text": "[0.18.0] - 2026-10-31"
    },
    {
-    "id": "added-44",
+    "id": "added-45",
     "text": "Added"
    },
    {
@@ -917,7 +929,7 @@
     "text": "[0.17.0] - 2026-10-30"
    },
    {
-    "id": "added-45",
+    "id": "added-46",
     "text": "Added"
    },
    {
@@ -929,7 +941,7 @@
     "text": "[0.16.0] - 2026-10-29"
    },
    {
-    "id": "added-46",
+    "id": "added-47",
     "text": "Added"
    },
    {
@@ -941,7 +953,7 @@
     "text": "[0.15.0] - 2026-10-28"
    },
    {
-    "id": "added-47",
+    "id": "added-48",
     "text": "Added"
    },
    {
@@ -953,7 +965,7 @@
     "text": "[0.14.0] - 2026-10-27"
    },
    {
-    "id": "added-48",
+    "id": "added-49",
     "text": "Added"
    },
    {
@@ -965,7 +977,7 @@
     "text": "[0.13.0] - 2026-10-26"
    },
    {
-    "id": "added-49",
+    "id": "added-50",
     "text": "Added"
    },
    {
@@ -977,7 +989,7 @@
     "text": "[0.12.0] - 2026-10-25"
    },
    {
-    "id": "added-50",
+    "id": "added-51",
     "text": "Added"
    },
    {
@@ -989,7 +1001,7 @@
     "text": "[0.11.0] - 2026-10-24"
    },
    {
-    "id": "added-51",
+    "id": "added-52",
     "text": "Added"
    },
    {
@@ -1001,7 +1013,7 @@
     "text": "[0.10.0] - 2026-10-23"
    },
    {
-    "id": "added-52",
+    "id": "added-53",
     "text": "Added"
    },
    {
@@ -1013,7 +1025,7 @@
     "text": "[0.9.0] - 2026-10-22"
    },
    {
-    "id": "added-53",
+    "id": "added-54",
     "text": "Added"
    },
    {
@@ -1029,7 +1041,7 @@
     "text": "Fixed"
    },
    {
-    "id": "added-54",
+    "id": "added-55",
     "text": "Added"
    },
    {
@@ -1081,7 +1093,7 @@
     "text": "[0.8.0] - 2026-10-16"
    },
    {
-    "id": "added-55",
+    "id": "added-56",
     "text": "Added"
    },
    {
@@ -1101,7 +1113,7 @@
     "text": "[0.7.0] - 2026-10-14"
    },
    {
-    "id": "added-56",
+    "id": "added-57",
     "text": "Added"
    },
    {
@@ -1141,7 +1153,7 @@
     "text": "Fixed"
    },
    {
-    "id": "added-57",
+    "id": "added-58",
     "text": "Added"
    },
    {
@@ -1177,7 +1189,7 @@
     "text": "[0.6.0] - 2026-10-08"
    },
    {
-    "id": "added-58",
+    "id": "added-59",
     "text": "Added"
    },
    {
@@ -1189,7 +1201,7 @@
     "text": "[0.5.0] - 2026-10-07"
    },
    {
-    "id": "added-59",
+    "id": "added-60",
     "text": "Added"
    },
    {
@@ -1201,7 +1213,7 @@
     "text": "[0.4.0] - 2026-10-06"
    },
    {
-    "id": "added-60",
+    "id": "added-61",
     "text": "Added"
    },
    {
@@ -1213,7 +1225,7 @@
     "text": "[0.3.0] - 2026-10-05"
    },
    {
-    "id": "added-61",
+    "id": "added-62",
     "text": "Added"
    },
    {
@@ -1229,7 +1241,7 @@
     "text": "[0.2.0] - 2026-10-04"
    },
    {
-    "id": "added-62",
+    "id": "added-63",
     "text": "Added"
    },
    {
@@ -1241,7 +1253,7 @@
     "text": "[0.1.0] - 2026-10-02"
    },
    {
-    "id": "added-63",
+    "id": "added-64",
     "text": "Added"
    },
    {
@@ -1253,7 +1265,7 @@
     "text": "Honest scope (v1)"
    }
   ],
-  "text": "Every release, newest first. InvoiceGuard follows semver. [0.60.0] - 2026-12-13 Agency-mode slice #53: invoice show — one invoice in full from the CLI. The CSV arc is complete (every view, run, send, and money-recording command is a spreadsheet), but one plain gap remained: the dashboard detail page was the only full view of a single invoice. From the terminal an operator had invoice list (one line per invoice), invoice late-fees (the accrual only), and invoice report (open invoices only, aggregated) — checking what one invoice actually stood at meant starting the dashboard. This slice adds the CLI mirror of the detail page. Added invoiceguard invoice show ID [--as-of DATE] — client (with email), project, freelancer with the same per-currency payout timing invoice list appends (due / overdue with the missed run date / upcoming / settled / no schedule, from the same agency summary rows; unassigned prints as unassigned), amount / paid / outstanding from the payment ledger, due date with days overdue (or due-in, due-today, paid-late), sent and paid-in-full dates, contract acknowledgment, the Stripe pay link when set, accrued late fees and total due under contract §3 agreeing with invoice late-fees , the payment ledger oldest first (date, amount, method, note; none recorded when empty), the dunning escalation history (stage label + sent date; none sent when empty), and the SMS/WhatsApp reminder history when any reminder went out (channel, stage, date, phone). --as-of projects the days-overdue, late-fee, and payout-timing figures to that day; an invalid date and an unknown invoice are clean errors. DB.dunning_events(invoice_id) is the new library read — the dated mirror of sent_stages() , matching the dashboard's web.db.dunning_events() . Pinned by a new test file tests/test_invoice_show.py (full partially-paid view incl. pay link, ledger, escalation and WhatsApp reminder lines; no-payments/no-escalation view with due-in projection; paid-late flag with freelancer payout timing; accrued late fees agreeing with the late-fees math; unknown-invoice and bad- --as-of errors; the dunning_events library read). Docs: README invoice show row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt. Honest scope (0.60.0) A view, not a workflow: invoice show records nothing and sends nothing — recording a payment is still invoice record-payment / mark-paid , chasing is still check-due / invoice notify , and the dashboard detail page remains the same facts with its timeline and CSV downloads. Multi-freelancer workspaces remain the unshipped half of agency mode. [0.59.0] - 2026-12-12 Agency-mode slice #52: CSV export for the manual payments. Slice #51 put a CSV export on payout record and claimed every command that records money was now a spreadsheet — but that was only the money going out. The two commands that record money coming in, invoice record-payment (a hand-picked partial or full amount) and invoice mark-paid (the full outstanding balance), still printed their result as one text line only: an operator who banked a client's cheque had no audit artifact of what was recorded (which payment, which invoice, which client, how much, which currency, the method, the note, what was left outstanding) beyond the terminal scrollback. This slice adds --csv PATH to both — one row for the recorded payment, through one shared library call. With this, every command that records money, in or out, is now a spreadsheet. Added invoiceguard invoice record-payment ID --amount N [--csv PATH] and invoiceguard invoice mark-paid ID [--csv PATH] — one CSV row for the recorded payment, with the payment id, the invoice id, the client, the currency, the amount as a plain decimal string, the paid date, the method and note (empty when unset), the invoice status the payment left behind ( paid / partially-paid ), the outstanding balance after it as a plain decimal string, and the outcome ( recorded ). - prints the CSV t"
+  "text": "Every release, newest first. InvoiceGuard follows semver. [0.61.0] - 2026-12-14 Agency-mode slice #54: client show — one client in full from the CLI. freelancer show (v0.9.0) and invoice show (v0.60.0) both existed, but a client was still one line in client list : checking what one client owed, which projects and invoices stood where, and what dunning policy actually applied meant cross-referencing invoice list , invoice report , and the list's [dunning ...] marker. This slice adds the client-side mirror of the other two show views. Added invoiceguard client show ID [--as-of DATE] — contact details (email/phone printed as (none) when unset — an email-less client is skipped by dunning, so the gap is shown, not hidden), the effective dunning policy with any per-client overrides named ( global defaults vs custom: day7 ), per-currency billed / collected / outstanding totals with open and overdue counts, accrued late fees and total due under contract §3 agreeing with invoice late-fees invoice by invoice (billable invoices only — drafts and voids excluded from totals, currencies never mixed), then the client's projects (value, contract acknowledgment) and every invoice on them (kind, status, amount, collected, outstanding, due date with days overdue; drafts and voids listed so the operator sees them). --as-of projects the days-overdue and late-fee figures to that day; an invalid date and an unknown client are clean errors. reports.client_summary(db, client_id, as_of=None) is the library read. Pinned by a new test file tests/test_client_show.py (full partially-paid view, custom policy + missing contact + empty states, drafts/voids listed but not totalled, multi-currency never mixed, late fees agreeing with the late-fees math, unknown-client and bad- --as-of errors, other clients' invoices excluded). Docs: README client show row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt. Honest scope (0.61.0) A view, not a workflow: client show records nothing and sends nothing — chasing is still check-due / invoice notify , recording a payment is still invoice record-payment / mark-paid , and changing the policy is still client set-dunning-policy . Multi-freelancer workspaces remain the unshipped half of agency mode. [0.60.0] - 2026-12-13 Agency-mode slice #53: invoice show — one invoice in full from the CLI. The CSV arc is complete (every view, run, send, and money-recording command is a spreadsheet), but one plain gap remained: the dashboard detail page was the only full view of a single invoice. From the terminal an operator had invoice list (one line per invoice), invoice late-fees (the accrual only), and invoice report (open invoices only, aggregated) — checking what one invoice actually stood at meant starting the dashboard. This slice adds the CLI mirror of the detail page. Added invoiceguard invoice show ID [--as-of DATE] — client (with email), project, freelancer with the same per-currency payout timing invoice list appends (due / overdue with the missed run date / upcoming / settled / no schedule, from the same agency summary rows; unassigned prints as unassigned), amount / paid / outstanding from the payment ledger, due date with days overdue (or due-in, due-today, paid-late), sent and paid-in-full dates, contract acknowledgment, the Stripe pay link when set, accrued late fees and total due under contract §3 agreeing with invoice late-fees , the payment ledger oldest first (date, amount, method, note; none recorded when empty), the dunning escalation history (stage label + sent date; none sent when empty), and the SMS/WhatsApp reminder history when any reminder went out (channel, stage, date, phone). --as-of projects the days-overdue, late-fee, and payout-timing figures to that day; an invalid date and an unknown invoice are clean errors. DB.dunning_events(invoice_id) is the new library read — the dated mirror of sent_stages() , matching the dashboard's web.db.dunning_even"
  },
  {
   "url": "roadmap.html",

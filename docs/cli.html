@@ -135,6 +135,7 @@ invoiceguard client set-phone 1 [--phone +15551234567]   # omit --phone to clear
 invoiceguard client set-email 1 [--email billing@acme.com]     # omit --email to clear
 invoiceguard client set-dunning-policy 1 [--day1 N] [--day7 N] [--day15 N] [--reset]
 invoiceguard client list [--csv PATH]   # CSV in v0.43.0
+invoiceguard client show 1 [--as-of 2026-12-14]   # v0.61.0
 </code></pre>
 <ul>
 <li><code>add</code> requires <code>--name</code>; <code>--email</code> is optional (needed later for dunning emails). <code>--phone</code> (E.164 form) enables SMS/WhatsApp escalation for that client; invalid numbers are rejected.
@@ -146,6 +147,8 @@ invoiceguard client list [--csv PATH]   # CSV in v0.43.0
 <li><code>set-dunning-policy</code> sets per-client dunning stage thresholds (v0.7.0, agency mode): each <code>--dayN</code> is the days-overdue threshold for that stage; <code>0</code> disables the stage for that client; omit a flag to leave it unchanged. Thresholds must stay in escalation order (day1 → day7 → day15); negative values are rejected. <code>--reset</code> clears overrides back to the global defaults (1/7/15).
 </li>
 <li><code>list</code> prints <code>#id  name  email  phone</code> rows, plus a <code>[dunning ...]</code> marker for clients with policy overrides. <code>--csv PATH</code> (v0.43.0) exports the same list as a spreadsheet: one row per client with the same columns the text lines print plus the dunning-policy overrides per stage (<code>off</code> when disabled, empty at the global default). <code>-</code> prints the CSV to stdout instead of the text list; a file path writes the file and still prints the text list. CSV exports neutralize spreadsheet formula injection (see <code>report</code>).
+</li>
+<li><code>show</code> (v0.61.0) prints one client in full — the client-side mirror of <code>freelancer show</code> / <code>invoice show</code>: contact details (email/phone as <code>(none)</code> when unset, since an email-less client is skipped by dunning), the effective dunning policy with any per-client overrides named, per-currency billed / collected / outstanding totals with open and overdue counts, accrued late fees and total due under contract §3 (billable invoices only — drafts and voids excluded from totals, currencies never mixed), then the client's projects and every invoice on them (drafts and voids listed). <code>--as-of YYYY-MM-DD</code> projects days overdue and late fees (default: today); an invalid date and an unknown client are clean errors. Read-only.
 </li>
 </ul>
 <h2 id="freelancer-v080-agency-mode"><code>freelancer</code> (v0.8.0, agency mode)</h2>

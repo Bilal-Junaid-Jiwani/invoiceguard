@@ -21,7 +21,7 @@ from .messaging import (message_channel, messaging_configured,
                         render_message, send_message)
 from .reports import (agency_summary, agency_summary_csv,
                       agency_summary_totals, check_due_csv,
-                      client_list_csv,
+                      client_list_csv, client_summary,
                       freelancer_earnings,
                       freelancer_list_csv, freelancer_show_csv,
                       freelancer_show_invoices_csv,
@@ -302,6 +302,92 @@ def client_list(csv_path):
     if csv_path:
         click.echo(f"wrote client list CSV: {csv_path} "
                    f"({len(rows)} rows)")
+
+
+@client.command("show")
+@click.argument("client_id", type=int)
+@click.option("--as-of", "as_of", default=None,
+              help="Project days overdue and late fees as of "
+                   "YYYY-MM-DD (default: today)")
+def client_show(client_id, as_of):
+    """Show one client in full, without opening the dashboard.
+
+    Contact details (email/phone, printed as `(none)` when unset —
+    an email-less client is skipped by dunning, so the gap is shown,
+    not hidden), the effective dunning policy with any per-client
+    overrides named, per-currency billed / collected / outstanding
+    totals with accrued late fees and total due (billable invoices
+    only — drafts and voids excluded, currencies never mixed), then
+    the client's projects and every invoice on them. `--as-of`
+    projects the days-overdue and late-fee figures to that day; an
+    invalid date and an unknown client are clean errors. Read-only.
+    """
+    if as_of:
+        try:
+            date.fromisoformat(as_of[:10])
+        except ValueError:
+            raise click.ClickException(
+                f"bad --as-of date {as_of!r} \u2014 use YYYY-MM-DD")
+    db = _db()
+    try:
+        summary = client_summary(db, client_id, as_of=as_of)
+    except ValueError as e:
+        db.close()
+        raise click.ClickException(str(e))
+    db.close()
+    c = summary["client"]
+    click.echo(f"client #{c['id']}: {c['name']}")
+    click.echo(f"  email:   {c['email'] or '(none)'}")
+    click.echo(f"  phone:   {c['phone'] or '(none)'}")
+    policy = resolve_dunning_policy(c)
+    overrides = [s for s in STAGES if c["dunning_" + s] is not None]
+    marker = ("custom: " + ", ".join(overrides) if overrides
+              else "global defaults")
+    click.echo(f"  dunning: {_format_policy(policy)} ({marker})")
+    if summary["currencies"]:
+        for r in summary["currencies"]:
+            cur = r["currency"]
+            click.echo(
+                f"  {cur}: billed {money(r['billed_cents'], cur)}, "
+                f"collected {money(r['collected_cents'], cur)}, "
+                f"outstanding {money(r['outstanding_cents'], cur)} "
+                f"({r['invoice_count']} invoice"
+                f"{'s' if r['invoice_count'] != 1 else ''}, "
+                f"{r['open_count']} open, "
+                f"{r['overdue_count']} overdue), "
+                f"late fees {money(r['fees_cents'], cur)} accrued "
+                f"as of {summary['as_of']}, "
+                f"total due {money(r['total_due_cents'], cur)}")
+    else:
+        click.echo("  (no billable invoices)")
+    click.echo("  projects:")
+    if summary["projects"]:
+        for proj in summary["projects"]:
+            ack = ("contract acknowledged" if proj["contract_ack"]
+                   else "contract not acknowledged")
+            click.echo(f"    #{proj['id']} {proj['title']} \u2014 "
+                       f"{money(proj['amount_cents'], proj['currency'])}"
+                       f", {ack}")
+    else:
+        click.echo("    none")
+    click.echo("  invoices:")
+    if summary["invoices"]:
+        for inv in summary["invoices"]:
+            cur = inv["currency"]
+            line = (f"    #{inv['id']} {inv['kind']} {inv['status']} "
+                    f"{money(inv['amount_cents'], cur)} "
+                    f"collected {money(inv['paid_cents'], cur)} "
+                    f"outstanding "
+                    f"{money(inv['outstanding_cents'], cur)} "
+                    f"due {inv['due_date'][:10] if inv['due_date'] else '-'}")
+            if inv["days_overdue"] is not None \
+                    and inv["days_overdue"] > 0:
+                d = inv["days_overdue"]
+                line += f" ({d} day{'s' if d != 1 else ''} overdue)"
+            line += f"  {inv['project_title']}"
+            click.echo(line)
+    else:
+        click.echo("    none")
 
 
 # -- freelancer (agency mode) -------------------------------------------

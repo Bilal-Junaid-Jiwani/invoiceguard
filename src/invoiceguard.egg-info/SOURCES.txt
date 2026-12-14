@@ -37,6 +37,7 @@ tests/test_check_due_csv.py
 tests/test_check_due_dry_run.py
 tests/test_cli.py
 tests/test_client_project_list_csv.py
+tests/test_client_show.py
 tests/test_contract.py
 tests/test_dashboard_as_of.py
 tests/test_dashboard_auth.py
