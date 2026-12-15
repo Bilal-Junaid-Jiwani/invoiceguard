@@ -37,6 +37,7 @@ from .reports import (agency_summary, agency_summary_csv,
                       payout_suggestion_timing, payout_suggestions,
                       payout_suggestions_csv, payouts_csv,
                       project_list_csv, project_sign_status_csv,
+                      project_summary,
                       receivables_report, recorded_payment_csv,
                       settle_payouts_csv)
 from .stripe_links import create_payment_link, default_due_date
@@ -1916,6 +1917,111 @@ def project_list(csv_path):
     if csv_path:
         click.echo(f"wrote project list CSV: {csv_path} "
                    f"({len(rows)} rows)")
+
+
+@project.command("show")
+@click.argument("project_id", type=int)
+@click.option("--as-of", "as_of", default=None,
+              help="Project days overdue and late fees as of "
+                   "YYYY-MM-DD (default: today)")
+def project_show(project_id, as_of):
+    """Show one project in full, without opening the dashboard.
+
+    Client, project value with the deposit split, late-fee terms,
+    contract acknowledgment and e-signature state (signed by whom
+    and when, awaiting signature, or no request — the signing link
+    itself stays with `project sign-status`), per-currency billed /
+    collected / outstanding totals with accrued late fees and total
+    due (billable invoices only — drafts and voids excluded,
+    currencies never mixed), how much of the project value is not
+    yet billed, then every invoice on the project with its
+    attributed freelancer. `--as-of` projects the days-overdue and
+    late-fee figures to that day; an invalid date and an unknown
+    project are clean errors. Read-only.
+    """
+    if as_of:
+        try:
+            date.fromisoformat(as_of[:10])
+        except ValueError:
+            raise click.ClickException(
+                f"bad --as-of date {as_of!r} \u2014 use YYYY-MM-DD")
+    db = _db()
+    try:
+        summary = project_summary(db, project_id, as_of=as_of)
+    except ValueError as e:
+        db.close()
+        raise click.ClickException(str(e))
+    db.close()
+    proj = summary["project"]
+    cur = proj["currency"]
+    click.echo(f"project #{proj['id']}: {proj['title']}")
+    client = summary["client"]
+    if client:
+        contact = client["email"] or "(no email)"
+        click.echo(f"  client:  {client['name']} <{contact}>")
+    click.echo(
+        f"  value:   {money(proj['amount_cents'], cur)} "
+        f"(deposit {proj['deposit_pct']:g}% = "
+        f"{money(pct_of_cents(proj['amount_cents'], proj['deposit_pct']), cur)})")
+    click.echo(f"  late fee: {proj['late_fee_pct']:g}%/mo after "
+               f"{proj['late_fee_grace_days']} days grace")
+    if proj["contract_ack"]:
+        ack = "acknowledged"
+        if proj["contract_ack_at"]:
+            ack += f" ({proj['contract_ack_at'][:10]})"
+    else:
+        ack = "not acknowledged"
+    sig = summary["signature"]
+    if sig and sig["status"] == "signed":
+        sign = f"signed by {sig['signer_name']}"
+        if sig["signed_at"]:
+            sign += f" ({sig['signed_at'][:10]})"
+    elif sig:
+        sign = "awaiting signature"
+    else:
+        sign = "no signature request"
+    click.echo(f"  contract: {ack}; signature: {sign}")
+    if summary["currencies"]:
+        for r in summary["currencies"]:
+            c = r["currency"]
+            click.echo(
+                f"  {c}: billed {money(r['billed_cents'], c)}, "
+                f"collected {money(r['collected_cents'], c)}, "
+                f"outstanding {money(r['outstanding_cents'], c)} "
+                f"({r['invoice_count']} invoice"
+                f"{'s' if r['invoice_count'] != 1 else ''}, "
+                f"{r['open_count']} open, "
+                f"{r['overdue_count']} overdue), "
+                f"late fees {money(r['fees_cents'], c)} accrued "
+                f"as of {summary['as_of']}, "
+                f"total due {money(r['total_due_cents'], c)}")
+    else:
+        click.echo("  (no billable invoices)")
+    unbilled = summary["unbilled_cents"]
+    if unbilled >= 0:
+        click.echo(f"  not yet billed: {money(unbilled, cur)}")
+    else:
+        click.echo(f"  billed past project value by "
+                   f"{money(-unbilled, cur)}")
+    click.echo("  invoices:")
+    if summary["invoices"]:
+        for inv in summary["invoices"]:
+            c = inv["currency"]
+            line = (f"    #{inv['id']} {inv['kind']} {inv['status']} "
+                    f"{money(inv['amount_cents'], c)} "
+                    f"collected {money(inv['paid_cents'], c)} "
+                    f"outstanding "
+                    f"{money(inv['outstanding_cents'], c)} "
+                    f"due {inv['due_date'][:10] if inv['due_date'] else '-'}")
+            if inv["days_overdue"] is not None \
+                    and inv["days_overdue"] > 0:
+                d = inv["days_overdue"]
+                line += f" ({d} day{'s' if d != 1 else ''} overdue)"
+            if inv["freelancer_name"]:
+                line += f"  freelancer: {inv['freelancer_name']}"
+            click.echo(line)
+    else:
+        click.echo("    none")
 
 
 @project.command("ack")

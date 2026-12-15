@@ -217,6 +217,7 @@ invoiceguard payout settle-overdue [--freelancer 1] [--as-of 2026-10-28] [--curr
   --amount 2000 --currency USD --deposit-pct 50 \
   --late-fee-pct 1.5 --late-fee-grace-days 15 [--ack]
 invoiceguard project list [--csv PATH]   # CSV in v0.43.0
+invoiceguard project show 1 [--as-of 2026-12-15]   # v0.62.0
 invoiceguard project ack 1
 invoiceguard project sign-request 1   # one-time e-signature link
 invoiceguard project sign-status 1    # pending / signed + signer + hash
@@ -233,6 +234,8 @@ invoiceguard project sign-status 1    # pending / signed + signer + hash
 <li><code>--ack</code> records the contract as acknowledged by the client at creation time; without it, the contract shows <code>no-ack</code> until you run <code>project ack ID</code> after the client accepts the deposit link.
 </li>
 <li><code>list</code> shows <code>#id  title  client  amount  [ack|no-ack]</code>. <code>--csv PATH</code> (v0.43.0) exports the same list as a spreadsheet: one row per project with the same columns the text lines print, incl. contract acknowledgment (<code>ack</code> / <code>no-ack</code>). <code>-</code> prints the CSV to stdout instead of the text list; a file path writes the file and still prints the text list. CSV exports neutralize spreadsheet formula injection (see <code>report</code>).
+</li>
+<li><code>show</code> (v0.62.0) prints one project in full — the project-side mirror of <code>freelancer show</code> / <code>invoice show</code> / <code>client show</code>, completing the set: client (missing email as <code>(no email)</code>), project value with the deposit split, late-fee terms, contract acknowledgment and e-signature state (signed by whom and when, awaiting signature, or no signature request — the signing link itself stays with <code>sign-status</code> and the token never prints here), per-currency billed / collected / outstanding totals with open and overdue counts, accrued late fees and total due under contract §3 (billable invoices only — drafts and voids excluded from totals, currencies never mixed), how much of the project value is not yet billed (or billed past it, in the project's own currency only), then every invoice on the project with its attributed freelancer (drafts and voids listed). <code>--as-of YYYY-MM-DD</code> projects days overdue and late fees (default: today); an invalid date and an unknown project are clean errors. Read-only.
 </li>
 <li><code>sign-request</code> creates a one-time, single-use signing link (<code>/sign/&lt;token&gt;</code>, served by the dashboard) for the client to type their name and draw a signature; the contract text is frozen at link-creation time and its SHA-256 is stored as tamper evidence. Re-running while a request is pending returns the same link (with its original frozen text). <code>sign-status</code> shows both tracks: the e-signature state <em>and</em> the deposit-link acknowledgment (<code>project ack</code> / <code>--ack</code>) — an acknowledged project with a signature still outstanding says so, instead of only reporting "awaiting signature" (0.8.4). CSV export v0.50.0: <code>project sign-status ID --csv PATH</code> writes the same status as one spreadsheet row (project id, title, client, status, signer, signed at, contract hash, acknowledgment with its date, signing link while outstanding); <code>-</code> prints the CSV instead of the text view.
 </li>
