@@ -32,6 +32,7 @@ from .reports import (agency_summary, agency_summary_csv,
                       notify_csv, payments_csv,
                       pay_run_csv, payout_due, payout_overdue,
                       payout_record_csv, payout_schedule,
+                      payout_summary,
                       payout_schedule_csv,
                       payout_schedule_timing,
                       payout_suggestion_timing, payout_suggestions,
@@ -945,6 +946,91 @@ def payout_list(freelancer_id, as_of, csv_path):
     if csv_path:
         click.echo(f"wrote payout list CSV: {csv_path} "
                    f"({len(rows)} rows)")
+
+@payout.command("show")
+@click.argument("payout_id", type=int)
+@click.option("--as-of", "as_of", default=None,
+              help="Project payout timing as of YYYY-MM-DD "
+                   "(default: today)")
+def payout_show(payout_id, as_of):
+    """Show one payout in full, without opening the dashboard.
+
+    Amount, paid date, method and note (shown as `(none)` when
+    unset), the freelancer with contact, split and schedule, where
+    this payout sits in that freelancer's ledger for its currency
+    (paid out before it, including it, and in total), the
+    freelancer's billed / collected / outstanding / paid out /
+    still owed in that currency with the split share when one is
+    set (the exact `freelancer show` / `agency summary` numbers,
+    currencies never mixed), and the payout timing for that
+    currency. `--as-of` projects the timing to that day; an invalid
+    date and an unknown payout are clean errors. Read-only:
+    recording a payout is still `payout record`.
+    """
+    if as_of:
+        try:
+            date.fromisoformat(as_of[:10])
+        except ValueError:
+            raise click.ClickException(
+                f"bad --as-of date {as_of!r} \u2014 use YYYY-MM-DD")
+    db = _db()
+    try:
+        summary = payout_summary(db, payout_id, as_of=as_of)
+    except ValueError as e:
+        db.close()
+        raise click.ClickException(str(e))
+    db.close()
+    pay = summary["payout"]
+    cur = pay["currency"]
+    free = summary["freelancer"]
+    name = free["name"] if free else f"#{pay['freelancer_id']}"
+    click.echo(f"payout #{pay['id']}: "
+               f"{money(pay['amount_cents'], cur)} to {name} "
+               f"(#{pay['freelancer_id']})")
+    click.echo(f"  paid: {pay['paid_at'][:10]} "
+               f"via {pay['method'] or '(none)'}")
+    click.echo(f"  note: {pay['note'] or '(none)'}")
+    if free:
+        contact = free["email"] or "(no email)"
+        split = (f"split {_fmt_split(free['split_pct'])}"
+                 if free["split_pct"] is not None else "no split set")
+        click.echo(f"  freelancer: {free['name']} <{contact}>; "
+                   f"{split}; schedule "
+                   f"{_fmt_schedule(free['payout_cadence'], free['payout_day'])}")
+    click.echo(
+        f"  ledger: payout {summary['ledger_position']} of "
+        f"{summary['ledger_count']} in {cur} for this freelancer; "
+        f"{money(summary['paid_out_before_cents'], cur)} paid out "
+        f"before it, "
+        f"{money(summary['paid_out_including_cents'], cur)} "
+        f"including it, "
+        f"{money(summary['paid_out_total_cents'], cur)} paid out "
+        f"in total")
+    e = summary["earnings"]
+    click.echo(
+        f"  {cur}: billed {money(e['invoiced_cents'], cur)}, "
+        f"collected {money(e['collected_cents'], cur)}, "
+        f"outstanding {money(e['outstanding_cents'], cur)}, "
+        f"paid out {money(e['paid_out_cents'], cur)}, "
+        f"still owed {money(e['still_owed_cents'], cur)}")
+    if e["expected_payout_cents"] is not None:
+        click.echo(
+            f"  split share: expected "
+            f"{money(e['expected_payout_cents'], cur)} of collected, "
+            f"still due to freelancer "
+            f"{money(e['still_due_to_freelancer_cents'], cur)}")
+    t = summary["timing"]
+    status = t["payout_status"]
+    if status == "overdue":
+        phrase = f"overdue (missed {t['missed_payout_date']})"
+    elif status in ("due", "upcoming"):
+        phrase = f"{status} (next payout {t['next_payout_date']})"
+    elif status:
+        phrase = status
+    else:
+        phrase = f"n/a (no billable invoices in {cur})"
+    click.echo(f"  payout timing: {phrase} as of {summary['as_of']}")
+
 
 @payout.command("suggest")
 @click.option("--freelancer", "freelancer_id", type=int, default=None,

@@ -2553,3 +2553,82 @@ def project_summary(db: DB, project_id: int,
         "unbilled_cents": project["amount_cents"] - billed_own,
         "as_of": as_of_date.isoformat(),
     }
+
+
+def payout_summary(db: DB, payout_id: int,
+                   as_of: str | date | None = None) -> dict:
+    """One payout in full: ledger position and freelancer balance.
+
+    The library read behind `payout show` — the payout-side mirror of
+    `client_summary()` / `project_summary()`. Returns the payout row
+    as a dict, its freelancer, where this payout sits in that
+    freelancer's ledger for its currency (chronological by paid date,
+    then id: position, count, paid out before it, including it, and
+    in total), the freelancer's per-currency earnings row for the
+    payout's currency (billed / collected / outstanding / paid out /
+    still owed, plus the split share fields when a split is set —
+    the exact `freelancer_earnings()` numbers, currencies never
+    mixed), and the payout timing for that currency from the exact
+    `agency_summary()` row as of *as_of* (default today). A payout
+    whose currency has no billable invoices left (e.g. the invoice
+    was voided after payment) still resolves: earnings report zero
+    billed/collected with the real paid-out total, and the timing
+    status is None rather than a misleading phrase. Raises
+    ValueError for an unknown payout or a bad *as_of* date.
+    Read-only.
+    """
+    row = db.conn.execute(
+        "SELECT * FROM payouts WHERE id = ?", (payout_id,)).fetchone()
+    if not row:
+        raise ValueError(f"no payout #{payout_id}")
+    as_of_date = _as_date(as_of) if as_of else date.today()
+    payout = dict(row)
+    freelancer = db.get_freelancer(payout["freelancer_id"])
+    currency = payout["currency"]
+    ledger = [dict(r) for r in db.conn.execute(
+        "SELECT * FROM payouts WHERE freelancer_id = ? "
+        "AND currency = ? ORDER BY paid_at ASC, id ASC",
+        (payout["freelancer_id"], currency)).fetchall()]
+    position = next(i for i, p in enumerate(ledger, 1)
+                    if p["id"] == payout_id)
+    before = sum(p["amount_cents"] for p in ledger[:position - 1])
+    total = sum(p["amount_cents"] for p in ledger)
+    earnings = None
+    for e in freelancer_earnings(db, payout["freelancer_id"]):
+        if e["currency"] == currency:
+            earnings = e
+            break
+    if earnings is None:
+        split = freelancer["split_pct"] if freelancer else None
+        earnings = {
+            "freelancer_id": payout["freelancer_id"],
+            "currency": currency, "split_pct": split,
+            "invoice_count": 0, "invoiced_cents": 0,
+            "collected_cents": 0, "outstanding_cents": 0,
+            "paid_out_cents": total,
+            "still_owed_cents": -total,
+            "expected_payout_cents": (0 if split is not None
+                                      else None),
+            "still_due_to_freelancer_cents": (-total
+                                              if split is not None
+                                              else None),
+        }
+    timing = {"payout_status": None, "next_payout_date": None,
+              "missed_payout_date": None, "suggested_cents": None}
+    for r in agency_summary(db, payout["freelancer_id"],
+                            as_of=as_of_date):
+        if r["currency"] == currency:
+            timing = {k: r.get(k) for k in timing}
+            break
+    return {
+        "payout": payout,
+        "freelancer": dict(freelancer) if freelancer else None,
+        "ledger_position": position,
+        "ledger_count": len(ledger),
+        "paid_out_before_cents": before,
+        "paid_out_including_cents": before + payout["amount_cents"],
+        "paid_out_total_cents": total,
+        "earnings": earnings,
+        "timing": timing,
+        "as_of": as_of_date.isoformat(),
+    }

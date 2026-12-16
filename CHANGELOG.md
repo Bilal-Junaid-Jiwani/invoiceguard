@@ -2,6 +2,16 @@
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.63.0] - 2026-12-16
+
+Agency-mode slice #56: `payout show` — one payout in full from the CLI. `freelancer show` (v0.9.0), `invoice show` (v0.60.0), `client show` (v0.61.0), and `project show` (v0.62.0) all existed, but a payout was still one line in `payout list`: checking where one payout sat in the freelancer's ledger, what had been collected behind it, and what was still due meant cross-referencing `freelancer show` and `agency summary`. This slice adds the payout-side mirror of the other four show views.
+
+### Added
+- **`invoiceguard payout show ID [--as-of DATE]`** — amount, paid date, method and note (unset shown as `(none)`, not hidden), the freelancer with contact (missing email shown as `(no email)`), revenue split and payout schedule, where this payout sits in that freelancer's ledger for its currency (position and count in paid-date order, paid out before it, including it, and in total), the freelancer's billed / collected / outstanding / paid out / still owed in that currency agreeing with `freelancer show` and `agency summary` (currencies never mixed), the split share — expected share of collected and still due to the freelancer — when a split is set, and the payout timing for that currency (due, overdue with the missed run date, upcoming, settled, or no schedule) from the exact `agency summary` rules. `--as-of` projects the timing to that day; an invalid date and an unknown payout are clean errors. A payout whose invoice was voided after payment still resolves, with zero billed/collected, the real paid-out total, and timing reported as n/a rather than a misleading phrase. `reports.payout_summary(db, payout_id, as_of=None)` is the library read. Pinned by a new test file `tests/test_payout_show.py` (full view from the middle of a three-payout ledger, no-split/no-method/no-note/no-schedule view, multi-currency never mixed, invoice voided after payout, unknown-payout and bad-`--as-of` errors). Docs: README payout show row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt.
+
+### Honest scope (0.63.0)
+- A view, not a workflow: `payout show` records nothing and transfers nothing — recording a payout is still `payout record` / `payout settle*` through the same collected-money guard. Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.62.0] - 2026-12-15
 
 Agency-mode slice #55: `project show` — one project in full from the CLI. `freelancer show` (v0.9.0), `invoice show` (v0.60.0), and `client show` (v0.61.0) all existed, but a project was still one line in `project list` plus a contract-only `project sign-status`: checking the terms, what was billed against the project value, what was collected, and which invoices stood where meant cross-referencing `invoice list` and `invoice report`. This slice adds the project-side mirror of the other three show views, completing the set.
