@@ -2632,3 +2632,71 @@ def payout_summary(db: DB, payout_id: int,
         "timing": timing,
         "as_of": as_of_date.isoformat(),
     }
+
+
+def payment_summary(db: DB, payment_id: int,
+                    as_of: str | date | None = None) -> dict:
+    """One payment in full: ledger position and invoice balance.
+
+    The library read behind `payment show` — the money-in mirror of
+    `payout_summary()`. Returns the payment row as a dict, its
+    invoice joined with project + client + freelancer (the
+    `DB.invoice_full()` dict, so amount / paid / outstanding agree
+    with `invoice show`), where this payment sits in that invoice's
+    ledger (chronological by paid date, then id: position, count,
+    collected before it, including it, and in total, plus the
+    outstanding balance before it and after it), how the paid date
+    sits against the invoice due date (``days_vs_due``: positive =
+    paid that many days late, negative = early, 0 = on the due
+    date, None = no due date), accrued late fees on the current
+    outstanding balance as of *as_of* (default today) through the
+    same `late_fee_summary()` `invoice show` uses, and the
+    attributed freelancer's payout timing for the invoice currency
+    from the exact `agency_summary()` row (status None when the
+    invoice is unassigned or its currency has no billable invoices
+    left, e.g. voided after payment — the payment still resolves).
+    Raises ValueError for an unknown payment or a bad *as_of* date.
+    Read-only.
+    """
+    row = db.conn.execute(
+        "SELECT * FROM payments WHERE id = ?", (payment_id,)).fetchone()
+    if not row:
+        raise ValueError(f"no payment #{payment_id}")
+    as_of_date = _as_date(as_of) if as_of else date.today()
+    payment = dict(row)
+    invoice = db.invoice_full(payment["invoice_id"])
+    ledger = invoice["payments"] if invoice else []
+    position = next(i for i, p in enumerate(ledger, 1)
+                    if p["id"] == payment_id)
+    before = sum(p["amount_cents"] for p in ledger[:position - 1])
+    total = sum(p["amount_cents"] for p in ledger)
+    amount = invoice["amount_cents"] if invoice else 0
+    days_vs_due = None
+    if invoice and invoice["due_date"]:
+        days_vs_due = (_as_date(payment["paid_at"])
+                       - _as_date(invoice["due_date"])).days
+    timing = {"payout_status": None, "next_payout_date": None,
+              "missed_payout_date": None, "suggested_cents": None}
+    if invoice and invoice["freelancer_id"] is not None:
+        for r in agency_summary(db, invoice["freelancer_id"],
+                                as_of=as_of_date):
+            if r["currency"] == invoice["currency"]:
+                timing = {k: r.get(k) for k in timing}
+                break
+    return {
+        "payment": payment,
+        "invoice": invoice,
+        "ledger_position": position,
+        "ledger_count": len(ledger),
+        "collected_before_cents": before,
+        "collected_including_cents": before + payment["amount_cents"],
+        "collected_total_cents": total,
+        "outstanding_before_cents": amount - before,
+        "outstanding_after_cents": (amount - before
+                                    - payment["amount_cents"]),
+        "days_vs_due": days_vs_due,
+        "late_fees": (late_fee_summary(invoice, as_of=as_of_date)
+                      if invoice else None),
+        "timing": timing,
+        "as_of": as_of_date.isoformat(),
+    }

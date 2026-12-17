@@ -109,6 +109,8 @@
 </li>
 <li><a href="#payout-v0100-agency-mode">payout (v0.10.0, agency mode)</a>
 </li>
+<li><a href="#payment-v0640">payment (v0.64.0)</a>
+</li>
 <li><a href="#agency-v0140-agency-mode">agency (v0.14.0, agency mode)</a>
 </li>
 <li><a href="#project">project</a>
@@ -206,6 +208,13 @@ invoiceguard payout settle-overdue [--freelancer 1] [--as-of 2026-10-28] [--curr
 <li><code>overdue</code> (v0.18.0) shows the missed pay runs: scheduled freelancers whose most recent scheduled payout date has already passed, who still have an actionable payout — a still-due split share, or the still-held balance when no split is set (labeled as available) — and who have nothing recorded for that currency since that missed date. Rows sort by missed payout date, earliest first, then largest amount first. A freelancer due on the pay-run date itself appears in <code>due</code>, not here, and money collected since the last run waits for the next run. <code>--freelancer ID</code> restricts to one freelancer; an empty roster prints <code>no freelancers on the roster</code>, a roster with nothing overdue prints <code>no overdue payouts</code>. Read-only: record a missed run with <code>payout settle-overdue</code> (just the missed runs), <code>payout record</code> (one amount by hand), or <code>payout settle</code> (the whole book). <code>--csv PATH</code> (v0.35.0) exports the same missed runs as a spreadsheet: one row per overdue freelancer per currency with the same columns the text list prints, plus the <code>missed_payout_date</code> the text lines print. <code>-</code> prints the CSV to stdout instead of the text list; a file path writes the file and still prints the text list. An empty missed run exports a header-only CSV. CSV exports neutralize spreadsheet formula injection (see <code>report</code>).
 </li>
 <li><code>settle-overdue</code> (v0.19.0) records the missed runs <code>overdue</code> lists: one payout per overdue row, for the suggested amount, through the same guard as <code>payout record</code>. Unlike <code>settle-due</code>, which settles only the pay run whose date has arrived, this settles only the runs already missed — a freelancer due on the pay-run date itself stays in <code>settle-due</code>, and a freelancer paid at or after the missed run is not overdue at all. <code>--freelancer ID</code> / <code>--currency CUR</code> restrict the run; <code>--dry-run</code> prints what would be recorded and writes nothing. Freelancers with no split set are skipped with a count, never guessed at; an empty roster prints <code>no freelancers on the roster</code>, a roster with nothing overdue prints <code>no overdue payouts</code>, and a second settle-overdue on the same missed runs is a no-op. Bookkeeping only, like <code>record</code>. <code>--csv PATH</code> (v0.56.0) exports the same run as a spreadsheet: one row per overdue suggestion in the same order the text lines print them, with the same columns <code>settle</code> exports plus the missed pay-run date the row settles. <code>-</code> prints the CSV to stdout instead of the text lines; a file path writes the file and still prints the text lines. An empty run exports a header-only CSV. CSV exports neutralize spreadsheet formula injection (see <code>report</code>).
+</li>
+</ul>
+<h2 id="payment-v0640"><code>payment</code> (v0.64.0)</h2>
+<pre class="codeblock" data-lang="bash"><code>invoiceguard payment show 1 [--as-of 2026-12-17]   # v0.64.0
+</code></pre>
+<ul>
+<li><code>show</code> (v0.64.0) prints one payment in full — the money-in mirror of <code>payout show</code>: amount, paid date, method and note (unset note shown as <code>(none)</code>, missing client email as <code>(no email)</code>), the client and project, the attributed freelancer with the same per-currency payout timing <code>invoice show</code> appends (due / overdue with the missed run date / upcoming / settled / no schedule, from the same <code>agency summary</code> rows as of <code>--as-of</code>, default today; unassigned prints as unassigned), how the paid date sits against the due date (days late, days early, on the due date, or no due date), where the payment sits in the invoice's ledger (position and count in paid-date order, collected before it, including it, and in total), the outstanding balance before it, after it, and now, the invoice amount / paid / outstanding agreeing with <code>invoice show</code>, and accrued late fees + total due under contract §3 agreeing with <code>invoice late-fees</code>; an invalid date and an unknown payment are clean errors. A payment whose invoice was voided after payment still resolves, with the void status shown and no payout-timing phrase. Read-only: recording a payment is still <code>invoice record-payment</code> / <code>mark-paid</code>.
 </li>
 </ul>
 <h2 id="agency-v0140-agency-mode"><code>agency</code> (v0.14.0, agency mode)</h2>
@@ -315,6 +324,8 @@ invoiceguard invoice report [--as-of 2026-10-08] [--freelancer 1] [--csv invoice
 <li><a href="#freelancer-v080-agency-mode">freelancer (v0.8.0, agency mode)</a>
 </li>
 <li><a href="#payout-v0100-agency-mode">payout (v0.10.0, agency mode)</a>
+</li>
+<li><a href="#payment-v0640">payment (v0.64.0)</a>
 </li>
 <li><a href="#agency-v0140-agency-mode">agency (v0.14.0, agency mode)</a>
 </li>

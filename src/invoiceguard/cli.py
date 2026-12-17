@@ -29,7 +29,7 @@ from .reports import (agency_summary, agency_summary_csv,
                       invoice_list_csv,
                       invoice_report_summary_csv,
                       invoices_csv, late_fees_csv, next_payout_date,
-                      notify_csv, payments_csv,
+                      notify_csv, payment_summary, payments_csv,
                       pay_run_csv, payout_due, payout_overdue,
                       payout_record_csv, payout_schedule,
                       payout_summary,
@@ -1778,6 +1778,118 @@ def payout_settle_overdue(freelancer_id, as_of, currency,
     if csv_path:
         click.echo(f"wrote payout settle-overdue CSV: {csv_path} "
                    f"({len(results)} rows)")
+
+
+# -- payment (money in) -----------------------------------------------
+@cli.group()
+def payment():
+    """Inspect recorded payments from clients (money in)."""
+
+
+@payment.command("show")
+@click.argument("payment_id", type=int)
+@click.option("--as-of", "as_of", default=None,
+              help="Project late fees and payout timing as of "
+                   "YYYY-MM-DD (default: today)")
+def payment_show(payment_id, as_of):
+    """Show one payment in full, without opening the dashboard.
+
+    Amount, paid date, method and note (unset note shown as
+    `(none)`), the invoice with its client, project and attributed
+    freelancer (with the same per-currency payout timing
+    `invoice show` appends, from the same `agency summary` rows;
+    unassigned prints as unassigned), how the paid date sits
+    against the due date (days late / early / on the due date),
+    where this payment sits in the invoice's ledger (collected
+    before it, including it, and in total; outstanding before it,
+    after it, and now), and accrued late fees on the current
+    outstanding balance under contract \u00a73 agreeing with
+    `invoice late-fees`. `--as-of` projects the late-fee and
+    payout-timing figures to that day; an invalid date and an
+    unknown payment are clean errors. Read-only: recording a
+    payment is still `invoice record-payment` / `mark-paid`.
+    """
+    if as_of:
+        try:
+            date.fromisoformat(as_of[:10])
+        except ValueError:
+            raise click.ClickException(
+                f"bad --as-of date {as_of!r} \u2014 use YYYY-MM-DD")
+    db = _db()
+    try:
+        summary = payment_summary(db, payment_id, as_of=as_of)
+    except ValueError as e:
+        db.close()
+        raise click.ClickException(str(e))
+    db.close()
+    pay = summary["payment"]
+    inv = summary["invoice"]
+    cur = inv["currency"]
+    click.echo(f"payment #{pay['id']}: "
+               f"{money(pay['amount_cents'], cur)} from "
+               f"{inv['client_name']} on invoice "
+               f"#{inv['id']} ({inv['kind']})")
+    click.echo(f"  paid: {pay['paid_at'][:10]} "
+               f"via {pay['method'] or '(none)'}")
+    click.echo(f"  note: {pay['note'] or '(none)'}")
+    contact = inv["client_email"] or "(no email)"
+    click.echo(f"  client: {inv['client_name']} <{contact}>; "
+               f"project {inv['project_title']}")
+    if inv["freelancer_name"]:
+        t = summary["timing"]
+        status = t["payout_status"]
+        if status == "overdue":
+            timing_txt = (f"  payout overdue "
+                          f"(missed {t['missed_payout_date']})")
+        elif status in ("due", "upcoming"):
+            timing_txt = (f"  payout {status} "
+                          f"(next payout {t['next_payout_date']})")
+        elif status:
+            timing_txt = f"  payout {status}"
+        else:
+            timing_txt = ""
+        click.echo(f"  freelancer: {inv['freelancer_name']}"
+                   + timing_txt)
+    else:
+        click.echo("  freelancer: unassigned")
+    if inv["due_date"]:
+        delta = summary["days_vs_due"]
+        if delta > 0:
+            due_txt = (f"paid {delta} day{'s' if delta != 1 else ''} "
+                       f"late")
+        elif delta < 0:
+            due_txt = (f"paid {-delta} "
+                       f"day{'s' if delta != -1 else ''} early")
+        else:
+            due_txt = "paid on the due date"
+        click.echo(f"  invoice: #{inv['id']} {inv['status']}, "
+                   f"due {inv['due_date'][:10]} ({due_txt})")
+    else:
+        click.echo(f"  invoice: #{inv['id']} {inv['status']}, "
+                   f"no due date")
+    click.echo(
+        f"  ledger: payment {summary['ledger_position']} of "
+        f"{summary['ledger_count']} on this invoice; "
+        f"{money(summary['collected_before_cents'], cur)} collected "
+        f"before it, "
+        f"{money(summary['collected_including_cents'], cur)} "
+        f"including it, "
+        f"{money(summary['collected_total_cents'], cur)} collected "
+        f"in total")
+    click.echo(
+        f"  outstanding: "
+        f"{money(summary['outstanding_before_cents'], cur)} before "
+        f"it, {money(summary['outstanding_after_cents'], cur)} "
+        f"after it, {money(inv['outstanding_cents'], cur)} now")
+    click.echo(
+        f"  {cur}: amount {money(inv['amount_cents'], cur)}, "
+        f"paid {money(inv['paid_cents'], cur)}, "
+        f"outstanding {money(inv['outstanding_cents'], cur)}")
+    fees = summary["late_fees"]
+    click.echo(
+        f"  late fees: {money(fees['fees_cents'], cur)} accrued "
+        f"as of {summary['as_of']} "
+        f"(total due {money(fees['total_cents'], cur)})")
 
 
 # -- agency (agency mode) ---------------------------------------------

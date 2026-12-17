@@ -2,6 +2,19 @@
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.64.0] - 2026-12-17
+
+Agency-mode slice #57: `payment show` — one payment in full from the CLI. `freelancer show` (v0.9.0), `invoice show` (v0.60.0), `client show` (v0.61.0), `project show` (v0.62.0), and `payout show` (v0.63.0) all existed, but a payment — the money-in mirror of a payout — was still one line in the `invoice show` ledger: checking where one payment sat in the invoice's ledger, what it left outstanding, and whether it landed late meant cross-referencing `invoice show` and `invoice late-fees`. This slice adds the payment-side mirror of `payout show`, completing the show set for every ledger row the app records.
+
+### Added
+- **`invoiceguard payment show ID [--as-of DATE]`** — amount, paid date, method and note (unset note shown as `(none)`, missing client email as `(no email)`), the client and project, the attributed freelancer with the same per-currency payout timing `invoice show` appends (due / overdue with the missed run date / upcoming / settled / no schedule, from the same `agency summary` rows; unassigned prints as unassigned), how the paid date sits against the due date (days late, days early, on the due date, or no due date), where this payment sits in the invoice's ledger (position and count in paid-date order, collected before it, including it, and in total), the outstanding balance before it, after it, and now (later payments move only the last figure), the invoice amount / paid / outstanding agreeing with `invoice show`, and accrued late fees + total due under contract §3 agreeing with `invoice late-fees`. `--as-of` projects the late-fee and payout-timing figures to that day; an invalid date and an unknown payment are clean errors. A payment whose invoice was voided after payment still resolves, with the void status shown and no payout-timing phrase rather than a misleading one. `reports.payment_summary(db, payment_id, as_of=None)` is the library read. Pinned by a new test file `tests/test_payment_show.py` (full view from the middle of a three-payment ledger with overdue payout timing, unassigned/no-note/no-email paid-early view, no-due-date with other invoices' payments excluded, late fees agreeing with the §3 calculator, invoice voided after payment, unknown-payment and bad-`--as-of` errors). Docs: README payment show row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt.
+
+### Fixed
+- **Date time-bomb in `tests/test_invoice_detail_csv.py`** — the detail-CSV test froze the pre-accrual late-fee cells (`0.00` / `0` / empty accrual start) for an invoice due 2026-12-01 with 15 grace days; accrual starts 2026-12-17, so the suite went red today with no code change (the route was right: `accrual_start` is reported once accrual begins, before the first full month charges a fee). The assertions now compute the expected cells through the same `late_fee_summary()` the route uses, like the days-overdue assertion above them already did.
+
+### Honest scope (0.64.0)
+- A view, not a workflow: `payment show` records nothing and refunds nothing — recording a payment is still `invoice record-payment` / `mark-paid` through the same overpayment guard, and a Stripe webhook payment is the same ledger row shown the same way. Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.63.0] - 2026-12-16
 
 Agency-mode slice #56: `payout show` — one payout in full from the CLI. `freelancer show` (v0.9.0), `invoice show` (v0.60.0), `client show` (v0.61.0), and `project show` (v0.62.0) all existed, but a payout was still one line in `payout list`: checking where one payout sat in the freelancer's ledger, what had been collected behind it, and what was still due meant cross-referencing `freelancer show` and `agency summary`. This slice adds the payout-side mirror of the other four show views.

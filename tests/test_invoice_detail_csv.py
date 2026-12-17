@@ -124,10 +124,17 @@ def test_csv_header_and_columns_match_detail(tc, db, sample_project):
     assert row[19] == "50.0"           # deposit %
     assert row[20] == "1.5"            # late-fee rate %
     assert row[21] == "15"             # grace days
-    assert row[22] == "0.00"           # no fees: accrual not started
-    assert row[23] == "0"
-    assert row[24] == ""
-    assert row[25] == "100.00"         # total with fees = outstanding
+    # Late fees are as of today (the ?as_of= projection moves only
+    # the payout timing, exactly like the detail page) — computed
+    # through the same calculator the route uses, so the test stays
+    # green once accrual starts (2026-12-17 for this due date +
+    # grace) and once full months elapse, instead of freezing the
+    # pre-accrual zeros.
+    late = late_fee_summary(db.invoice_full(iid))
+    assert row[22] == f"{late['fees_cents'] / 100:.2f}"
+    assert row[23] == str(late["months"])
+    assert row[24] == (late["accrual_start"] or "")
+    assert row[25] == f"{late['total_cents'] / 100:.2f}"
     assert row[26] == "2000.00"        # project value
     assert row[27] == "USD"
     assert row[28] == "due"            # pay day as of the projection
