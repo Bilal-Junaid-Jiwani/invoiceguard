@@ -113,6 +113,10 @@
     "text": "payout (v0.10.0, agency mode)"
    },
    {
+    "id": "payment-v0640",
+    "text": "payment (v0.64.0)"
+   },
+   {
     "id": "agency-v0140-agency-mode",
     "text": "agency (v0.14.0, agency mode)"
    },
