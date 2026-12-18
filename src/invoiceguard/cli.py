@@ -29,7 +29,8 @@ from .reports import (agency_summary, agency_summary_csv,
                       invoice_list_csv,
                       invoice_report_summary_csv,
                       invoices_csv, late_fees_csv, next_payout_date,
-                      notify_csv, payment_summary, payments_csv,
+                      notify_csv, payment_list, payment_list_csv,
+                      payment_summary, payments_csv,
                       pay_run_csv, payout_due, payout_overdue,
                       payout_record_csv, payout_schedule,
                       payout_summary,
@@ -1784,6 +1785,108 @@ def payout_settle_overdue(freelancer_id, as_of, currency,
 @cli.group()
 def payment():
     """Inspect recorded payments from clients (money in)."""
+
+
+@payment.command("list")
+@click.option("--invoice", "invoice_id", type=int, default=None,
+              help="Only show payments on this invoice")
+@click.option("--client", "client_id", type=int, default=None,
+              help="Only show payments from this client")
+@click.option("--freelancer", "freelancer_id", type=int, default=None,
+              help="Only show payments on invoices attributed to "
+                   "this freelancer")
+@click.option("--as-of", "as_of", default=None,
+              help="Project payout timing as of YYYY-MM-DD "
+                   "(default: today)")
+@click.option("--csv", "csv_path", default=None, metavar="PATH",
+              help="Also write the payment ledger as CSV to PATH "
+                   "('-' prints the CSV instead of the text list)")
+def payment_list_cmd(invoice_id, client_id, freelancer_id, as_of,
+                     csv_path):
+    """List recorded payments, newest first.
+
+    The money-in mirror of `payout list`: every payment clients
+    made — including payments against invoices now paid in full
+    or voided after payment, so the ledger reconciles — with the
+    client, amount, paid date, invoice (kind and status), method
+    and note, and the attributed freelancer carrying the same
+    per-currency payout timing `payment show` appends (due /
+    overdue with the missed run date / upcoming / settled / no
+    schedule, from the same `agency summary` rows as of
+    `--as-of`, default today; unassigned prints as unassigned
+    with no timing phrase). `--invoice` / `--client` /
+    `--freelancer` restrict the ledger and combine; an unknown
+    id or invalid `--as-of` is a clean error. A per-currency
+    total of the listed payments closes the list (currencies
+    never mixed); an empty ledger prints `no payments recorded`.
+    `--csv PATH` exports exactly the listed rows as a
+    spreadsheet with the same timing in trailing
+    `payout_status` / `payout_date` columns; `-` prints the CSV
+    instead of the text list. Read-only: recording a payment is
+    still `invoice record-payment` / `mark-paid`.
+    """
+    if as_of:
+        try:
+            date.fromisoformat(as_of[:10])
+        except ValueError:
+            raise click.ClickException(
+                f"bad --as-of date {as_of!r} \u2014 use YYYY-MM-DD")
+    db = _db()
+    try:
+        rows = payment_list(db, invoice_id=invoice_id,
+                            client_id=client_id,
+                            freelancer_id=freelancer_id,
+                            as_of=as_of)
+    except ValueError as e:
+        db.close()
+        raise click.ClickException(str(e))
+    csv_text = payment_list_csv(rows) if csv_path else None
+    db.close()
+    if csv_path == "-":
+        click.echo(csv_text, nl=False)
+        return
+    if csv_path:
+        Path(csv_path).write_text(csv_text, encoding="utf-8")
+    if not rows:
+        click.echo("no payments recorded")
+    for p in rows:
+        if p["freelancer_name"]:
+            status = p["payout_status"]
+            if status == "overdue":
+                timing_txt = (f"  payout overdue "
+                              f"(missed {p['missed_payout_date']})")
+            elif status in ("due", "upcoming"):
+                timing_txt = (f"  payout {status} "
+                              f"(next payout "
+                              f"{p['next_payout_date']})")
+            elif status:
+                timing_txt = f"  payout {status}"
+            else:
+                timing_txt = ""
+            freelancer_txt = (f"  freelancer "
+                              f"{p['freelancer_name']}" + timing_txt)
+        else:
+            freelancer_txt = "  freelancer unassigned"
+        click.echo(f"#{p['id']:>3}  {p['client_name']:<25} "
+                   f"{p['currency']} {p['amount_cents'] / 100:>12,.2f}  "
+                   f"{p['paid_at'][:10]}  "
+                   f"invoice #{p['invoice_id']} "
+                   f"({p['invoice_kind']}, {p['invoice_status']})"
+                   f"{('  ' + p['method']) if p['method'] else ''}"
+                   f"{('  \"' + p['note'] + '\"') if p['note'] else ''}"
+                   + freelancer_txt)
+    totals: dict[str, list[int]] = {}
+    for p in rows:
+        entry = totals.setdefault(p["currency"], [0, 0])
+        entry[0] += p["amount_cents"]
+        entry[1] += 1
+    for cur in sorted(totals):
+        cents, count = totals[cur]
+        click.echo(f"total: {cur} {cents / 100:,.2f} "
+                   f"({count} payment{'s' if count != 1 else ''})")
+    if csv_path:
+        click.echo(f"wrote payment list CSV: {csv_path} "
+                   f"({len(rows)} rows)")
 
 
 @payment.command("show")

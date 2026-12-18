@@ -2700,3 +2700,92 @@ def payment_summary(db: DB, payment_id: int,
         "timing": timing,
         "as_of": as_of_date.isoformat(),
     }
+
+
+def payment_list(db: DB, invoice_id: int | None = None,
+                 client_id: int | None = None,
+                 freelancer_id: int | None = None,
+                 as_of: str | date | None = None) -> list[dict]:
+    """The payment ledger, newest first — money in, whole book.
+
+    The library read behind `payment list`, the money-in mirror of
+    `db.list_payouts()` behind `payout list`: every recorded
+    payment (including payments against invoices now paid in full
+    or voided after payment, so the ledger reconciles), joined
+    with its invoice, project, client, and attributed freelancer.
+    Optional *invoice_id* / *client_id* / *freelancer_id* filters
+    restrict the ledger and combine (AND); an unknown id raises
+    ValueError rather than silently listing nothing.
+
+    Each assigned row also carries the attributed freelancer's
+    payout timing for the payment's own currency — *payout_status*
+    (due / overdue / upcoming / settled / no schedule),
+    *next_payout_date*, and *missed_payout_date* — taken from the
+    exact `agency_summary()` rows `payment show` uses, projected
+    to *as_of* (default today), so the ledger answers "money came
+    in; does the freelancer need paying now" without
+    cross-checking `payout due` / `overdue`. Unassigned rows and
+    currencies with no billable invoices left (e.g. voided after
+    payment) carry None timing rather than a misleading status.
+    Raises ValueError for a bad *as_of* date. Read-only.
+    """
+    if invoice_id is not None and not db.get_invoice(invoice_id):
+        raise ValueError(f"no invoice #{invoice_id}")
+    if client_id is not None and not db.get_client(client_id):
+        raise ValueError(f"no client #{client_id}")
+    if freelancer_id is not None and not db.get_freelancer(freelancer_id):
+        raise ValueError(f"no freelancer #{freelancer_id}")
+    as_of_date = _as_date(as_of) if as_of else date.today()
+    timing = {(r["freelancer_id"], r["currency"]): r
+              for r in agency_summary(db, freelancer_id,
+                                      as_of=as_of_date)
+              if r["currency"]}
+    rows = db.list_payments(invoice_id=invoice_id,
+                            client_id=client_id,
+                            freelancer_id=freelancer_id)
+    for row in rows:
+        t = timing.get((row["freelancer_id"], row["currency"]), {})
+        row["payout_status"] = t.get("payout_status")
+        row["next_payout_date"] = t.get("next_payout_date")
+        row["missed_payout_date"] = t.get("missed_payout_date")
+    return rows
+
+
+PAYMENT_LIST_CSV_COLUMNS = [
+    "payment_id", "invoice_id", "invoice_kind", "invoice_status",
+    "client", "project", "freelancer", "paid_at", "method",
+    "amount", "currency", "note", "payout_status", "payout_date",
+]
+
+
+def payment_list_csv(rows: list[dict]) -> str:
+    """The `payment list` ledger as CSV — one row per payment.
+
+    *rows* are `payment_list()` dicts, newest first, so a filtered
+    list exports exactly the rows it printed (unlike the
+    whole-ledger `payments_csv()` behind `invoice report`).
+    Columns mirror the text lines plus the invoice kind/status and
+    the attributed freelancer (empty when unassigned); the timing
+    columns carry the same per-currency status the text appends,
+    with *payout_date* the missed run date when overdue, the next
+    payout date when due or upcoming, and empty for settled / no
+    schedule / unassigned. Free-text cells (client, project,
+    freelancer, method, note) are neutralized against CSV formula
+    injection (see `_csv_cell`). An empty ledger exports a
+    header-only CSV. Read-only.
+    """
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(PAYMENT_LIST_CSV_COLUMNS)
+    for p in rows:
+        status = p.get("payout_status") or ""
+        payout_date = _payout_date_for(status, p)
+        w.writerow([_csv_cell(v) for v in [
+            p["id"], p["invoice_id"], p["invoice_kind"],
+            p["invoice_status"], p["client_name"],
+            p["project_title"], p["freelancer_name"] or "",
+            p["paid_at"], p["method"] or "",
+            _units(p["amount_cents"]), p["currency"],
+            p["note"] or "", status, payout_date,
+        ]])
+    return buf.getvalue()

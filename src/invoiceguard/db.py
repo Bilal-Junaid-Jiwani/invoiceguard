@@ -859,6 +859,48 @@ class DB:
         ).fetchall()
         return [dict(r) for r in rows]
 
+    def list_payments(self, invoice_id: int | None = None,
+                      client_id: int | None = None,
+                      freelancer_id: int | None = None
+                      ) -> list[dict]:
+        """Payment ledger rows, newest first — the money-in mirror
+        of `list_payouts()`.
+
+        Each row joins its invoice (kind, status, currency,
+        attribution), project, client, and attributed freelancer
+        (name None when unassigned), so the whole ledger reads
+        without cross-referencing `invoice show` per payment.
+        Optional filters restrict to one invoice, one client, or
+        one attributed freelancer; they combine (AND).
+        """
+        q = ("""SELECT pay.*, i.kind AS invoice_kind,
+                       i.status AS invoice_status,
+                       i.currency AS currency,
+                       i.freelancer_id AS freelancer_id,
+                       p.title AS project_title,
+                       c.id AS client_id, c.name AS client_name,
+                       f.name AS freelancer_name
+                FROM payments pay
+                JOIN invoices i ON i.id = pay.invoice_id
+                JOIN projects p ON p.id = i.project_id
+                JOIN clients c ON c.id = p.client_id
+                LEFT JOIN freelancers f ON f.id = i.freelancer_id""")
+        clauses: list[str] = []
+        args: list = []
+        if invoice_id is not None:
+            clauses.append("pay.invoice_id = ?")
+            args.append(invoice_id)
+        if client_id is not None:
+            clauses.append("c.id = ?")
+            args.append(client_id)
+        if freelancer_id is not None:
+            clauses.append("i.freelancer_id = ?")
+            args.append(freelancer_id)
+        if clauses:
+            q += " WHERE " + " AND ".join(clauses)
+        q += " ORDER BY pay.paid_at DESC, pay.id DESC"
+        return [dict(r) for r in self.conn.execute(q, args).fetchall()]
+
     def paid_cents(self, invoice_id: int) -> int:
         row = self.conn.execute(
             "SELECT COALESCE(SUM(amount_cents), 0) FROM payments "

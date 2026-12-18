@@ -74,6 +74,7 @@ tests/test_invoice_timeline_messages.py
 tests/test_late_fees.py
 tests/test_messaging.py
 tests/test_partial_payments.py
+tests/test_payment_list.py
 tests/test_payment_show.py
 tests/test_payout_due.py
 tests/test_payout_due_overdue_csv.py
