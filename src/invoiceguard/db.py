@@ -754,16 +754,43 @@ class DB:
             "SELECT * FROM invoices WHERE id = ?", (invoice_id,)
         ).fetchone()
 
-    def list_invoices(self) -> list[sqlite3.Row]:
-        return self.conn.execute(
-            """SELECT i.*, p.title AS project_title, c.name AS client_name,
-                      f.name AS freelancer_name
-               FROM invoices i
-               JOIN projects p ON p.id = i.project_id
-               JOIN clients c ON c.id = p.client_id
-               LEFT JOIN freelancers f ON f.id = i.freelancer_id
-               ORDER BY i.id"""
-        ).fetchall()
+    def list_invoices(self, status: str | None = None,
+                      client_id: int | None = None,
+                      project_id: int | None = None,
+                      freelancer_id: int | None = None
+                      ) -> list[sqlite3.Row]:
+        """Invoices in id order, optionally filtered.
+
+        ``status`` matches the stored status exactly; ``client_id``
+        restricts to that client's projects, ``project_id`` to one
+        project, ``freelancer_id`` to invoices attributed to that
+        freelancer. Filters combine (AND). Each row also carries
+        ``client_id`` alongside the joined names.
+        """
+        q = ("""SELECT i.*, p.title AS project_title,
+                       c.id AS client_id, c.name AS client_name,
+                       f.name AS freelancer_name
+                FROM invoices i
+                JOIN projects p ON p.id = i.project_id
+                JOIN clients c ON c.id = p.client_id
+                LEFT JOIN freelancers f ON f.id = i.freelancer_id""")
+        clauses, args = [], []
+        if status is not None:
+            clauses.append("i.status = ?")
+            args.append(status)
+        if client_id is not None:
+            clauses.append("c.id = ?")
+            args.append(client_id)
+        if project_id is not None:
+            clauses.append("i.project_id = ?")
+            args.append(project_id)
+        if freelancer_id is not None:
+            clauses.append("i.freelancer_id = ?")
+            args.append(freelancer_id)
+        if clauses:
+            q += " WHERE " + " AND ".join(clauses)
+        q += " ORDER BY i.id"
+        return self.conn.execute(q, args).fetchall()
 
     def update_invoice(self, invoice_id: int, **fields) -> None:
         sets = ", ".join(f"{k} = ?" for k in fields)

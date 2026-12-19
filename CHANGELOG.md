@@ -2,6 +2,16 @@
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.66.0] - 2026-12-19
+
+Agency-mode slice #59: `invoice list` filters. `payment list` (v0.65.0) filters by invoice / client / freelancer, but `invoice list` itself still only filtered by freelancer: "show me this client's sent invoices" or "what is still draft on this project" meant scanning the whole book, or opening `client show` / `project show` and reading around the totals. This slice gives the core list the same filter discipline the payment ledger just got.
+
+### Added
+- **`invoiceguard invoice list [--status STATUS] [--client ID] [--project ID] [--freelancer ID] [--as-of DATE] [--csv PATH]`** — `--status` (one of `draft` / `sent` / `overdue` / `partially-paid` / `paid` / `void`, matched against the stored status), `--client`, and `--project` restrict the list and combine (AND) with the existing `--freelancer` filter; an unknown client, project, or freelancer id is a clean error, an invalid `--status` is rejected by the CLI, and an empty result prints `no invoices found` instead of silence (the `--csv -` form still prints a header-only CSV with no text line). `--csv PATH` exports exactly the listed rows, with the same payout-timing columns as before. `db.list_invoices(status=None, client_id=None, project_id=None, freelancer_id=None)` is the library read — existing callers are unchanged, and each row now also carries `client_id`. Pinned by a new test file `tests/test_invoice_list_filters.py` (status filter, client + project filters, filters combining incl. an empty intersection said out loud, the library read, unknown-id and bad-status errors, filtered CSV incl. header-only empty export, empty book). Docs: README invoice list row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt.
+
+### Honest scope (0.66.0)
+- A view, not a workflow: the filters record nothing and chase nothing — dunning is still `check-due`, and `--status overdue` matches the stored status, so a sent invoice past its due date that dunning has not escalated yet still lists under `sent` (its days-overdue figure lives in `invoice show` / `invoice report`). Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.65.0] - 2026-12-18
 
 Agency-mode slice #58: `payment list` — the money-in ledger from the CLI. `payout list` showed every payout newest first and `payment show` (v0.64.0) showed one payment in full, but the payment ledger as a whole was still only reachable per invoice (`invoice show`) or as the `invoice report --payments-csv` export: "what money came in, from whom, and does the attributed freelancer need paying now" meant opening invoices one by one. This slice adds the money-in mirror of `payout list`, completing the list/show pair for both ledgers.

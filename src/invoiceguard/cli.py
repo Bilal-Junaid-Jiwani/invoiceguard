@@ -2501,13 +2501,27 @@ def invoice_create(project_id, kind, amount, due_days):
 @click.option("--as-of", "as_of", default=None,
               help="Project payout timing as of YYYY-MM-DD "
                    "(default: today)")
+@click.option("--status", "status", default=None,
+              type=click.Choice(["draft", "sent", "overdue",
+                                 "partially-paid", "paid", "void"]),
+              help="Only show invoices with this status")
+@click.option("--client", "client_id", type=int, default=None,
+              help="Only show invoices for client ID")
+@click.option("--project", "project_id", type=int, default=None,
+              help="Only show invoices on project ID")
 @click.option("--freelancer", "freelancer_id", type=int, default=None,
               help="Only show invoices attributed to freelancer ID")
 @click.option("--csv", "csv_path", default=None, metavar="PATH",
               help="Also write the list as CSV to PATH "
                    "('-' prints the CSV instead of the text list)")
-def invoice_list(as_of, freelancer_id, csv_path):
+def invoice_list(as_of, status, client_id, project_id, freelancer_id,
+                 csv_path):
     """List invoices.
+
+    `--status`, `--client`, `--project`, and `--freelancer`
+    restrict the list and combine (AND); an unknown client,
+    project, or freelancer id is a clean error, and an empty
+    result prints `no invoices found` instead of silence.
 
     Each line also carries payout timing for the invoice's attributed
     freelancer, taken from the same `agency summary` rows (derived
@@ -2533,12 +2547,18 @@ def invoice_list(as_of, freelancer_id, csv_path):
             raise click.ClickException(
                 f"bad --as-of date {as_of!r} — use YYYY-MM-DD")
     db = _db()
+    if client_id is not None and not db.get_client(client_id):
+        db.close()
+        raise click.ClickException(f"no client #{client_id}")
+    if project_id is not None and not db.get_project(project_id):
+        db.close()
+        raise click.ClickException(f"no project #{project_id}")
     if freelancer_id is not None and not db.get_freelancer(freelancer_id):
         db.close()
         raise click.ClickException(f"no freelancer #{freelancer_id}")
-    rows = db.list_invoices()
-    if freelancer_id is not None:
-        rows = [r for r in rows if r["freelancer_id"] == freelancer_id]
+    rows = db.list_invoices(status=status, client_id=client_id,
+                            project_id=project_id,
+                            freelancer_id=freelancer_id)
     try:
         # Per-(freelancer, currency) timing from the same agency
         # summary rows the report joins onto its rows — each invoice
@@ -2556,6 +2576,8 @@ def invoice_list(as_of, freelancer_id, csv_path):
         return
     if csv_path:
         Path(csv_path).write_text(csv_text, encoding="utf-8")
+    if not rows:
+        click.echo("no invoices found")
     for r in rows:
         fl = f" [{r['freelancer_name']}]" if r["freelancer_name"] else ""
         # Same per-currency timing the invoice report joins onto its
