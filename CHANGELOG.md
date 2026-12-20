@@ -2,6 +2,16 @@
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.67.0] - 2026-12-20
+
+Agency-mode slice #60: `project list` filters. `invoice list` (v0.66.0) filters by status / client / project / freelancer, but `project list` itself still showed the whole book: "which of this client's projects still have no contract acknowledgment" — the exact check before chasing a deposit — meant scanning every project, or opening `client show` and reading around the totals. This slice gives the project roster the same filter discipline the invoice list just got.
+
+### Added
+- **`invoiceguard project list [--client ID] [--ack|--no-ack] [--csv PATH]`** — `--client` and `--ack` / `--no-ack` (contract acknowledgment) restrict the list and combine (AND); an unknown client id is a clean error, and an empty result prints `no projects found` instead of silence (the `--csv -` form still prints a header-only CSV with no text line). `--csv PATH` exports exactly the listed rows, with the same columns as before. `db.list_projects(client_id=None, contract_ack=None)` is the library read — existing callers are unchanged. Pinned by a new test file `tests/test_project_list_filters.py` (client filter, ack / no-ack filters, filters combining incl. an empty intersection said out loud, the library read, unknown-client error, filtered CSV incl. header-only empty export, empty book). Docs: README project list row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt.
+
+### Honest scope (0.67.0)
+- A view, not a workflow: the filters record nothing and chase nothing — acknowledging a contract is still `project ack` / the e-signature flow, and `--no-ack` matches the stored acknowledgment flag, so a signed-but-unacknowledged project still lists under `--no-ack` (its signature state lives in `project sign-status` / `project show`). Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.66.0] - 2026-12-19
 
 Agency-mode slice #59: `invoice list` filters. `payment list` (v0.65.0) filters by invoice / client / freelancer, but `invoice list` itself still only filtered by freelancer: "show me this client's sent invoices" or "what is still draft on this project" meant scanning the whole book, or opening `client show` / `project show` and reading around the totals. This slice gives the core list the same filter discipline the payment ledger just got.

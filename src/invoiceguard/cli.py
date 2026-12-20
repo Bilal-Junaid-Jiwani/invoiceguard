@@ -2190,20 +2190,34 @@ def project_create(client_name, title, amount, currency, deposit_pct,
 
 
 @project.command("list")
+@click.option("--client", "client_id", type=int, default=None,
+              help="Only show projects for client ID")
+@click.option("--ack/--no-ack", "contract_ack", default=None,
+              help="Only show projects whose contract is "
+                   "acknowledged (--ack) or not yet (--no-ack)")
 @click.option("--csv", "csv_path", default=None, metavar="PATH",
               help="Also write the list as CSV to PATH "
                    "('-' prints the CSV instead of the text list)")
-def project_list(csv_path):
+def project_list(client_id, contract_ack, csv_path):
     """List projects.
 
-    The `--csv` export writes the same list as a spreadsheet: one
-    row per project, in the same id order the text lines print them,
-    with the same columns the text lines print (project id, title,
-    client, amount, currency, contract acknowledgment). An empty list
-    exports a header-only CSV. Read-only.
+    `--client` and `--ack` / `--no-ack` restrict the list and
+    combine (AND); an unknown client id is a clean error, and an
+    empty result prints `no projects found` instead of silence.
+
+    The `--csv` export writes exactly the listed rows as a
+    spreadsheet: one row per project, in the same id order the
+    text lines print them, with the same columns the text lines
+    print (project id, title, client, amount, currency, contract
+    acknowledgment). An empty list exports a header-only CSV.
+    Read-only.
     """
     db = _db()
-    rows = db.list_projects()
+    if client_id is not None and not db.get_client(client_id):
+        db.close()
+        raise click.ClickException(f"no client #{client_id}")
+    rows = db.list_projects(client_id=client_id,
+                            contract_ack=contract_ack)
     csv_text = project_list_csv(rows) if csv_path else None
     db.close()
     if csv_path == "-":
@@ -2211,6 +2225,8 @@ def project_list(csv_path):
         return
     if csv_path:
         Path(csv_path).write_text(csv_text, encoding="utf-8")
+    if not rows:
+        click.echo("no projects found")
     for r in rows:
         ack = "ack" if r["contract_ack"] else "no-ack"
         click.echo(f"#{r['id']:>3}  {r['title']:<35} {r['client_name']:<20} "

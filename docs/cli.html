@@ -231,7 +231,7 @@ invoiceguard payment show 1 [--as-of 2026-12-17]   # v0.64.0
 <pre class="codeblock" data-lang="bash"><code>invoiceguard project create --client "Acme Corp" --title "Website redesign" \
   --amount 2000 --currency USD --deposit-pct 50 \
   --late-fee-pct 1.5 --late-fee-grace-days 15 [--ack]
-invoiceguard project list [--csv PATH]   # CSV in v0.43.0
+invoiceguard project list [--client 1] [--no-ack] [--csv PATH]   # filters in v0.67.0, CSV in v0.43.0
 invoiceguard project show 1 [--as-of 2026-12-15]   # v0.62.0
 invoiceguard project ack 1
 invoiceguard project sign-request 1   # one-time e-signature link
@@ -248,7 +248,7 @@ invoiceguard project sign-status 1    # pending / signed + signer + hash
 </li>
 <li><code>--ack</code> records the contract as acknowledged by the client at creation time; without it, the contract shows <code>no-ack</code> until you run <code>project ack ID</code> after the client accepts the deposit link.
 </li>
-<li><code>list</code> shows <code>#id  title  client  amount  [ack|no-ack]</code>. <code>--csv PATH</code> (v0.43.0) exports the same list as a spreadsheet: one row per project with the same columns the text lines print, incl. contract acknowledgment (<code>ack</code> / <code>no-ack</code>). <code>-</code> prints the CSV to stdout instead of the text list; a file path writes the file and still prints the text list. CSV exports neutralize spreadsheet formula injection (see <code>report</code>).
+<li><code>list</code> shows <code>#id  title  client  amount  [ack|no-ack]</code>; <code>--client ID</code> and <code>--ack</code> / <code>--no-ack</code> (contract acknowledgment, v0.67.0) restrict the list and combine (AND), an unknown client id is a clean error, and an empty result prints <code>no projects found</code> instead of silence. <code>--csv PATH</code> (v0.43.0) exports exactly the listed (filtered) rows as a spreadsheet: one row per project with the same columns the text lines print, incl. contract acknowledgment (<code>ack</code> / <code>no-ack</code>). <code>-</code> prints the CSV to stdout instead of the text list; a file path writes the file and still prints the text list. CSV exports neutralize spreadsheet formula injection (see <code>report</code>).
 </li>
 <li><code>show</code> (v0.62.0) prints one project in full — the project-side mirror of <code>freelancer show</code> / <code>invoice show</code> / <code>client show</code>, completing the set: client (missing email as <code>(no email)</code>), project value with the deposit split, late-fee terms, contract acknowledgment and e-signature state (signed by whom and when, awaiting signature, or no signature request — the signing link itself stays with <code>sign-status</code> and the token never prints here), per-currency billed / collected / outstanding totals with open and overdue counts, accrued late fees and total due under contract §3 (billable invoices only — drafts and voids excluded from totals, currencies never mixed), how much of the project value is not yet billed (or billed past it, in the project's own currency only), then every invoice on the project with its attributed freelancer (drafts and voids listed). <code>--as-of YYYY-MM-DD</code> projects days overdue and late fees (default: today); an invalid date and an unknown project are clean errors. Read-only.
 </li>

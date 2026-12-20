@@ -611,12 +611,29 @@ class DB:
             "SELECT * FROM projects WHERE id = ?", (project_id,)
         ).fetchone()
 
-    def list_projects(self) -> list[sqlite3.Row]:
-        return self.conn.execute(
-            """SELECT p.*, c.name AS client_name
-               FROM projects p JOIN clients c ON c.id = p.client_id
-               ORDER BY p.id"""
-        ).fetchall()
+    def list_projects(self, client_id: int | None = None,
+                      contract_ack: bool | None = None
+                      ) -> list[sqlite3.Row]:
+        """Projects in id order, optionally filtered.
+
+        ``client_id`` restricts to one client's projects;
+        ``contract_ack`` restricts to acknowledged (True) or
+        unacknowledged (False) contracts. Filters combine (AND).
+        Each row also carries ``client_name``.
+        """
+        q = ("""SELECT p.*, c.name AS client_name
+                FROM projects p JOIN clients c ON c.id = p.client_id""")
+        clauses, args = [], []
+        if client_id is not None:
+            clauses.append("p.client_id = ?")
+            args.append(client_id)
+        if contract_ack is not None:
+            clauses.append("p.contract_ack = ?")
+            args.append(1 if contract_ack else 0)
+        if clauses:
+            q += " WHERE " + " AND ".join(clauses)
+        q += " ORDER BY p.id"
+        return self.conn.execute(q, args).fetchall()
 
     def ack_contract(self, project_id: int) -> None:
         self.conn.execute(
