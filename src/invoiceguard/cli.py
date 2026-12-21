@@ -270,21 +270,35 @@ def client_set_dunning_policy(client_id, day1, day7, day15, reset):
 
 
 @client.command("list")
+@click.option("--has-email/--no-email", "has_email", default=None,
+              help="Only show clients with an email address "
+                   "(--has-email) or without one (--no-email; "
+                   "dunning skips those)")
+@click.option("--custom-dunning/--default-dunning",
+              "custom_dunning", default=None,
+              help="Only show clients with a per-client dunning "
+                   "override (--custom-dunning) or on the global "
+                   "defaults throughout (--default-dunning)")
 @click.option("--csv", "csv_path", default=None, metavar="PATH",
               help="Also write the list as CSV to PATH "
                    "('-' prints the CSV instead of the text list)")
-def client_list(csv_path):
+def client_list(has_email, custom_dunning, csv_path):
     """List clients.
 
-    The `--csv` export writes the same list as a spreadsheet: one
-    row per client, in the same id order the text lines print them,
-    with the same columns the text lines print (client id, name,
-    email, phone, and the per-client dunning-policy overrides from
-    the `[dunning ...]` marker). An empty list exports a header-only
-    CSV. Read-only.
+    `--has-email` / `--no-email` and `--custom-dunning` /
+    `--default-dunning` restrict the list and combine (AND); an
+    empty result prints `no clients found` instead of silence.
+
+    The `--csv` export writes exactly the listed rows as a
+    spreadsheet: one row per client, in the same id order the text
+    lines print them, with the same columns the text lines print
+    (client id, name, email, phone, and the per-client
+    dunning-policy overrides from the `[dunning ...]` marker). An
+    empty list exports a header-only CSV. Read-only.
     """
     db = _db()
-    rows = db.list_clients()
+    rows = db.list_clients(has_email=has_email,
+                           custom_dunning=custom_dunning)
     csv_text = client_list_csv(rows) if csv_path else None
     db.close()
     if csv_path == "-":
@@ -292,6 +306,8 @@ def client_list(csv_path):
         return
     if csv_path:
         Path(csv_path).write_text(csv_text, encoding="utf-8")
+    if not rows:
+        click.echo("no clients found")
     for r in rows:
         policy = resolve_dunning_policy(r)
         overrides = [

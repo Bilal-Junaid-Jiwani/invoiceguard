@@ -2,6 +2,16 @@
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.68.0] - 2026-12-21
+
+Agency-mode slice #61: `client list` filters. `project list` (v0.67.0) filters by client / contract acknowledgment and `invoice list` (v0.66.0) by status / client / project / freelancer, but `client list` itself still showed the whole book: "which clients will dunning skip for lack of an email" — the exact check before a dunning run — or "who is on a custom dunning policy" meant scanning every client for a blank email column or a `[dunning ...]` marker. This slice gives the client roster the same filter discipline the project and invoice lists just got.
+
+### Added
+- **`invoiceguard client list [--has-email|--no-email] [--custom-dunning|--default-dunning] [--csv PATH]`** — `--has-email` / `--no-email` (a blank email counts as no email, exactly as dunning sees it) and `--custom-dunning` / `--default-dunning` (any per-client override counts as custom, a disabled stage included) restrict the list and combine (AND); an empty result prints `no clients found` instead of silence (the `--csv -` form still prints a header-only CSV with no text line). `--csv PATH` exports exactly the listed rows, with the same columns as before. `db.list_clients(has_email=None, custom_dunning=None)` is the library read — existing callers are unchanged. Pinned by a new test file `tests/test_client_list_filters.py` (has/no-email filters incl. blank email, custom/default dunning filters incl. a disabled stage, filters combining incl. an empty intersection said out loud, the library read, filtered CSV incl. header-only empty export, empty book). Docs: README client list row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, and the changelog (docs changelog resynced with the releases it had missed since v0.63.0); generated docs pages rebuilt.
+
+### Honest scope (0.68.0)
+- A view, not a workflow: the filters record nothing and chase nothing — giving a client an email is still `client set-email`, changing a policy is still `client set-dunning-policy`, and `--no-email` matches the stored address, so a client whose email merely bounces still lists under `--has-email`. Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.67.0] - 2026-12-20
 
 Agency-mode slice #60: `project list` filters. `invoice list` (v0.66.0) filters by status / client / project / freelancer, but `project list` itself still showed the whole book: "which of this client's projects still have no contract acknowledgment" — the exact check before chasing a deposit — meant scanning every project, or opening `client show` and reading around the totals. This slice gives the project roster the same filter discipline the invoice list just got.

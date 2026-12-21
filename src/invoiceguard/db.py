@@ -474,10 +474,34 @@ class DB:
             "SELECT * FROM clients WHERE id = ?", (client_id,)
         ).fetchone()
 
-    def list_clients(self) -> list[sqlite3.Row]:
-        return self.conn.execute(
-            "SELECT * FROM clients ORDER BY id"
-        ).fetchall()
+    def list_clients(self, has_email: bool | None = None,
+                     custom_dunning: bool | None = None
+                     ) -> list[sqlite3.Row]:
+        """Clients in id order, optionally filtered.
+
+        ``has_email`` restricts to clients with a usable email
+        address (True) or without one (False — NULL or blank; those
+        clients are skipped by dunning); ``custom_dunning``
+        restricts to clients carrying at least one per-client
+        dunning-policy override (True, a disabled stage counts) or
+        on the global defaults throughout (False). Filters combine
+        (AND).
+        """
+        clauses = []
+        if has_email is not None:
+            usable = "(email IS NOT NULL AND TRIM(email) <> '')"
+            clauses.append(usable if has_email else f"NOT {usable}")
+        if custom_dunning is not None:
+            override = ("(dunning_day1 IS NOT NULL OR "
+                        "dunning_day7 IS NOT NULL OR "
+                        "dunning_day15 IS NOT NULL)")
+            clauses.append(override if custom_dunning
+                           else f"NOT {override}")
+        q = "SELECT * FROM clients"
+        if clauses:
+            q += " WHERE " + " AND ".join(clauses)
+        q += " ORDER BY id"
+        return self.conn.execute(q).fetchall()
 
     # -- freelancers (agency mode) ---------------------------------
     def add_freelancer(self, name: str, email: str | None = None,
