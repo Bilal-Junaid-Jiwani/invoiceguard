@@ -49,6 +49,7 @@ tests/test_dunning.py
 tests/test_e2e.py
 tests/test_freelancer_earnings.py
 tests/test_freelancer_list_csv.py
+tests/test_freelancer_list_filters.py
 tests/test_freelancer_list_timing.py
 tests/test_freelancer_show_csv.py
 tests/test_freelancer_show_invoices_csv.py

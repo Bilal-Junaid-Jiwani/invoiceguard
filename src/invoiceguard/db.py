@@ -538,10 +538,31 @@ class DB:
             "SELECT * FROM freelancers WHERE id = ?", (freelancer_id,)
         ).fetchone()
 
-    def list_freelancers(self) -> list[sqlite3.Row]:
-        return self.conn.execute(
-            "SELECT * FROM freelancers ORDER BY id"
-        ).fetchall()
+    def list_freelancers(self, has_email: bool | None = None,
+                         has_schedule: bool | None = None
+                         ) -> list[sqlite3.Row]:
+        """Freelancers in id order, optionally filtered.
+
+        ``has_email`` restricts to freelancers with a usable email
+        address (True) or without one (False — NULL or blank);
+        ``has_schedule`` restricts to freelancers with a payout
+        schedule set (True) or without one (False — those never
+        appear in a pay run until a schedule is set). Filters
+        combine (AND).
+        """
+        clauses = []
+        if has_email is not None:
+            usable = "(email IS NOT NULL AND TRIM(email) <> '')"
+            clauses.append(usable if has_email else f"NOT {usable}")
+        if has_schedule is not None:
+            scheduled = "(payout_cadence IS NOT NULL)"
+            clauses.append(scheduled if has_schedule
+                           else f"NOT {scheduled}")
+        q = "SELECT * FROM freelancers"
+        if clauses:
+            q += " WHERE " + " AND ".join(clauses)
+        q += " ORDER BY id"
+        return self.conn.execute(q).fetchall()
 
     def set_freelancer_email(self, freelancer_id: int,
                              email: str | None) -> None:

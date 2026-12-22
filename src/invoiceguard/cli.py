@@ -569,14 +569,29 @@ def freelancer_clear_schedule(freelancer_id):
 
 
 @freelancer.command("list")
+@click.option("--has-email/--no-email", "has_email", default=None,
+              help="Only show freelancers with an email address "
+                   "(--has-email) or without one (--no-email)")
+@click.option("--has-schedule/--no-schedule", "has_schedule",
+              default=None,
+              help="Only show freelancers with a payout schedule "
+                   "(--has-schedule) or without one "
+                   "(--no-schedule; those never appear in a "
+                   "pay run)")
 @click.option("--as-of", "as_of", default=None,
               help="Project payout timing as of YYYY-MM-DD "
                    "(default: today)")
 @click.option("--csv", "csv_path", default=None, metavar="PATH",
               help="Also write the roster as CSV to PATH "
                    "('-' prints the CSV instead of the text list)")
-def freelancer_list(as_of, csv_path):
+def freelancer_list(has_email, has_schedule, as_of, csv_path):
     """List freelancers.
+
+    `--has-email` / `--no-email` and `--has-schedule` /
+    `--no-schedule` restrict the roster and combine (AND); a
+    filtered result with nobody in it prints
+    `no freelancers found` instead of silence (an unfiltered
+    empty roster still prints nothing, as before).
 
     Each line also carries payout timing, taken from the same
     `agency summary` rows (derived from the exact `payout due` /
@@ -588,14 +603,15 @@ def freelancer_list(as_of, csv_path):
     paying now" without cross-checking `payout due` and
     `payout overdue`. Freelancers with no billable invoices carry
     no timing phrase. An invalid `--as-of` is a clean error, not a
-    traceback. The `--csv` export writes the same roster as a
-    spreadsheet: one row per freelancer with the same columns the
+    traceback. The `--csv` export writes exactly the listed rows
+    as a spreadsheet: one row per freelancer with the same columns the
     text lines print (freelancer, email, phone, split) plus the same
     timing in trailing `payout_status` / `payout_date` columns. An
     empty roster exports a header-only CSV. Read-only.
     """
     db = _db()
-    rows = db.list_freelancers()
+    rows = db.list_freelancers(has_email=has_email,
+                               has_schedule=has_schedule)
     try:
         timing = payout_schedule_timing(db, as_of=as_of)
     except ValueError as e:
@@ -608,6 +624,9 @@ def freelancer_list(as_of, csv_path):
         return
     if csv_path:
         Path(csv_path).write_text(csv_text, encoding="utf-8")
+    if not rows and (has_email is not None
+                     or has_schedule is not None):
+        click.echo("no freelancers found")
     for r in rows:
         split = f" {_fmt_split(r['split_pct'])}" \
             if r["split_pct"] is not None else ""

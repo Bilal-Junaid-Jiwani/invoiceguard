@@ -2,6 +2,16 @@
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.69.0] - 2026-12-22
+
+Agency-mode slice #62: `freelancer list` filters. `client list` (v0.68.0) filters by email presence / dunning policy, `project list` (v0.67.0) by client / contract acknowledgment and `invoice list` (v0.66.0) by status / client / project / freelancer, but `freelancer list` itself still showed the whole roster: "who has no payout schedule, so the pay run will never pick them up" or "who has no email on file" meant scanning every roster line. This slice gives the roster the same filter discipline the other lists just got.
+
+### Added
+- **`invoiceguard freelancer list [--has-email|--no-email] [--has-schedule|--no-schedule] [--as-of DATE] [--csv PATH]`** — `--has-email` / `--no-email` (a blank email counts as no email) and `--has-schedule` / `--no-schedule` (no payout cadence set — those freelancers never appear in a pay run until a schedule is set) restrict the roster and combine (AND); a filtered result with nobody in it prints `no freelancers found` instead of silence (an unfiltered empty roster still prints nothing, as before; the `--csv -` form still prints a header-only CSV with no text line). `--csv PATH` exports exactly the listed rows, with the same columns as before. `db.list_freelancers(has_email=None, has_schedule=None)` is the library read — existing callers are unchanged. Pinned by a new test file `tests/test_freelancer_list_filters.py` (has/no-email filters incl. blank email, has/no-schedule filters, filters combining incl. an empty intersection said out loud, the library read, filtered CSV incl. header-only empty export, empty roster silent unfiltered but said out loud when filtered). Docs: README freelancer row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt.
+
+### Honest scope (0.69.0)
+- A view, not a workflow: the filters record nothing and pay nobody — giving a freelancer an email is still `freelancer set-email`, setting a schedule is still `freelancer set-schedule`, and `--no-schedule` matches the stored cadence, so a scheduled freelancer with nothing due still lists under `--has-schedule` (their timing lives in the payout-timing phrase on each roster line). Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.68.0] - 2026-12-21
 
 Agency-mode slice #61: `client list` filters. `project list` (v0.67.0) filters by client / contract acknowledgment and `invoice list` (v0.66.0) by status / client / project / freelancer, but `client list` itself still showed the whole book: "which clients will dunning skip for lack of an email" — the exact check before a dunning run — or "who is on a custom dunning policy" meant scanning every client for a blank email column or a `[dunning ...]` marker. This slice gives the client roster the same filter discipline the project and invoice lists just got.
