@@ -82,6 +82,7 @@ tests/test_payment_show.py
 tests/test_payout_due.py
 tests/test_payout_due_overdue_csv.py
 tests/test_payout_list_csv.py
+tests/test_payout_list_filters.py
 tests/test_payout_list_timing.py
 tests/test_payout_overdue.py
 tests/test_payout_record_csv.py

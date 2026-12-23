@@ -1141,15 +1141,38 @@ class DB:
         row = self.conn.execute(q, args).fetchone()
         return int(row[0])
 
-    def list_payouts(self, freelancer_id: int | None = None
+    def list_payouts(self, freelancer_id: int | None = None,
+                     currency: str | None = None,
+                     method: str | None = None
                      ) -> list[dict]:
-        """Payout ledger rows, newest first (optionally one freelancer)."""
+        """Payout ledger rows, newest first, optionally filtered.
+
+        ``freelancer_id`` restricts to one freelancer; ``currency``
+        restricts to one currency code (case-insensitive, surrounding
+        space ignored); ``method`` restricts to payouts recorded with
+        exactly that method (case-insensitive, surrounding space
+        ignored — ``bank`` does not match ``bank transfer``, and a
+        payout with no method recorded never matches). A blank
+        currency or method is no restriction. Filters combine (AND).
+        """
         q = ("SELECT p.*, f.name AS freelancer_name FROM payouts p "
              "JOIN freelancers f ON f.id = p.freelancer_id")
+        clauses: list[str] = []
         args: list = []
         if freelancer_id is not None:
-            q += " WHERE p.freelancer_id = ?"
+            clauses.append("p.freelancer_id = ?")
             args.append(freelancer_id)
+        code = (currency or "").strip().upper()
+        if code:
+            clauses.append("UPPER(p.currency) = ?")
+            args.append(code)
+        how = (method or "").strip().lower()
+        if how:
+            clauses.append(
+                "LOWER(TRIM(COALESCE(p.method, ''))) = ?")
+            args.append(how)
+        if clauses:
+            q += " WHERE " + " AND ".join(clauses)
         q += " ORDER BY p.paid_at DESC, p.id DESC"
         return [dict(r) for r in self.conn.execute(q, args).fetchall()]
 

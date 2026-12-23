@@ -903,14 +903,28 @@ def payout_record(freelancer_id, amount, currency, paid_at, method, note,
 @payout.command("list")
 @click.option("--freelancer", "freelancer_id", type=int, default=None,
               help="Only show payouts for this freelancer")
+@click.option("--currency", default=None,
+              help="Only show payouts in this currency code "
+                   "(case-insensitive)")
+@click.option("--method", default=None,
+              help="Only show payouts recorded with exactly this "
+                   "method (case-insensitive), e.g. 'bank transfer'")
 @click.option("--as-of", "as_of", default=None,
               help="Project payout timing as of YYYY-MM-DD "
                    "(default: today)")
 @click.option("--csv", "csv_path", default=None, metavar="PATH",
               help="Also write the payout ledger as CSV to PATH "
                    "('-' prints the CSV instead of the text list)")
-def payout_list(freelancer_id, as_of, csv_path):
+def payout_list(freelancer_id, currency, method, as_of, csv_path):
     """List recorded payouts, newest first.
+
+    `--freelancer`, `--currency` (case-insensitive code), and
+    `--method` (exact method text, case-insensitive — `bank` does
+    not match `bank transfer`, and a payout with no method recorded
+    never matches) restrict the ledger and combine (AND); a
+    filtered result with nothing in it prints `no payouts found`
+    instead of silence (an unfiltered empty ledger still prints
+    nothing, as before).
 
     Each freelancer's most recent payout line also carries payout
     timing, taken from the same `agency summary` rows (derived from
@@ -925,11 +939,11 @@ def payout_list(freelancer_id, as_of, csv_path):
     for the same freelancer carry no phrase. Freelancers with no
     billable invoices carry no timing phrase. An invalid `--as-of`
     is a clean error, not a traceback. The `--csv` export writes
-    the same ledger as a spreadsheet: one row per payout with the
-    same timing in trailing `payout_status` / `payout_date`
-    columns, on the newest row per freelancer only — projected
-    with `--as-of` like the text lines. An empty ledger exports a
-    header-only CSV. Read-only.
+    exactly the listed rows as a spreadsheet: one row per payout
+    with the same timing in trailing `payout_status` /
+    `payout_date` columns, on the newest listed row per freelancer
+    only — projected with `--as-of` like the text lines. An empty
+    ledger exports a header-only CSV. Read-only.
     """
     db = _db()
     if freelancer_id is not None and not db.get_freelancer(freelancer_id):
@@ -940,7 +954,8 @@ def payout_list(freelancer_id, as_of, csv_path):
     except ValueError as e:
         db.close()
         raise click.ClickException(str(e))
-    rows = db.list_payouts(freelancer_id)
+    rows = db.list_payouts(freelancer_id, currency=currency,
+                           method=method)
     csv_text = payouts_csv(rows, timing) if csv_path else None
     db.close()
     if csv_path == "-":
@@ -948,6 +963,10 @@ def payout_list(freelancer_id, as_of, csv_path):
         return
     if csv_path:
         Path(csv_path).write_text(csv_text, encoding="utf-8")
+    if not rows and (freelancer_id is not None
+                     or (currency or "").strip()
+                     or (method or "").strip()):
+        click.echo("no payouts found")
     seen: set[int] = set()
     for p in rows:
         timing_txt = ""

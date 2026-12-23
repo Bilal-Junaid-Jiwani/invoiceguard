@@ -6,6 +6,16 @@ description: InvoiceGuard release history — newest first, no fluff.
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.70.0] - 2026-12-23
+
+Agency-mode slice #63: `payout list` filters. `invoice list` (v0.66.0), `project list` (v0.67.0), `client list` (v0.68.0) and `freelancer list` (v0.69.0) all filter, but `payout list` itself only restricted to one freelancer: "what went out in EUR" or "what did we pay by bank transfer" — the exact questions when reconciling the ledger against a bank statement — meant scanning every payout line. This slice gives the payout ledger the same filter discipline the other lists just got.
+
+### Added
+- **`invoiceguard payout list [--freelancer ID] [--currency CODE] [--method TEXT] [--as-of DATE] [--csv PATH]`** — `--currency` (case-insensitive code) and `--method` (exact method text, case-insensitive and surrounding space ignored — `bank` does not match `bank transfer`, and a payout with no method recorded never matches) restrict the ledger and combine (AND) with the existing `--freelancer` filter; a filtered result with nothing in it prints `no payouts found` instead of silence (an unfiltered empty ledger still prints nothing, as before; the `--csv -` form still prints a header-only CSV with no text line), and an unknown freelancer id is still a clean error. `--csv PATH` exports exactly the listed rows, with the same columns as before. `db.list_payouts(freelancer_id=None, currency=None, method=None)` is the library read — existing callers are unchanged, and a blank currency or method is no restriction. Pinned by a new test file `tests/test_payout_list_filters.py` (currency filter case-insensitive and newest-first, method filter exact + case/space-insensitive incl. no-method payouts never matching, filters combining incl. an empty intersection said out loud, the library read incl. blank filters, filtered CSV incl. header-only empty export, empty ledger silent unfiltered but said out loud when filtered, unknown-freelancer error). Docs: README payout list row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt.
+
+### Honest scope (0.70.0)
+- A view, not a workflow: the filters record nothing and pay nobody — recording a payout is still `payout record` / `payout settle*` through the same collected-money guard, and `--method` matches the stored method text exactly (case aside), so a payout recorded as `bank xfer` does not list under `--method "bank transfer"`; the payout-timing phrase still rides on each freelancer's newest listed row and still rolls up across all their currencies, filtered or not. Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.69.0] - 2026-12-22
 
 Agency-mode slice #62: `freelancer list` filters. `client list` (v0.68.0) filters by email presence / dunning policy, `project list` (v0.67.0) by client / contract acknowledgment and `invoice list` (v0.66.0) by status / client / project / freelancer, but `freelancer list` itself still showed the whole roster: "who has no payout schedule, so the pay run will never pick them up" or "who has no email on file" meant scanning every roster line. This slice gives the roster the same filter discipline the other lists just got.
