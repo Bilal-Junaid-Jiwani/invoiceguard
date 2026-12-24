@@ -2,6 +2,16 @@
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.71.0] - 2026-12-24
+
+Agency-mode slice #64: `payment list` filters. `payout list` (v0.70.0) filters by currency and method, but `payment list` itself — the money-in mirror — only restricted by invoice / client / freelancer: "what came in in EUR" or "what did clients pay by bank transfer" — the exact questions when reconciling the ledger against a bank statement — meant scanning every payment line. This slice gives the payment ledger the same filter discipline the payout ledger just got.
+
+### Added
+- **`invoiceguard payment list [--invoice ID] [--client ID] [--freelancer ID] [--currency CODE] [--method TEXT] [--as-of DATE] [--csv PATH]`** — `--currency` (case-insensitive invoice currency code) and `--method` (exact method text, case-insensitive and surrounding space ignored — `bank` does not match `bank transfer`, and a payment with no method recorded never matches) restrict the ledger and combine (AND) with the existing `--invoice` / `--client` / `--freelancer` filters; a filtered result with nothing in it prints `no payments found` (an unfiltered empty ledger still prints `no payments recorded`, as before; the `--csv -` form still prints a header-only CSV with no text line), per-currency totals close the filtered list as before, and an unknown invoice / client / freelancer id is still a clean error. `--csv PATH` exports exactly the listed rows, with the same columns as before. `db.list_payments(..., currency=None, method=None)` and `reports.payment_list(..., currency=None, method=None)` are the library reads — existing callers are unchanged, and a blank currency or method is no restriction. Pinned by a new test file `tests/test_payment_list_filters.py` (currency filter case-insensitive and newest-first with its total, method filter exact + case/space-insensitive incl. no-method payments never matching, filters combining incl. an empty intersection said out loud, the library reads incl. blank filters, filtered CSV incl. header-only empty export, empty ledger `no payments recorded` unfiltered but `no payments found` when filtered, unknown-id error). Docs: README payment list row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, and the changelog; generated docs pages rebuilt.
+
+### Honest scope (0.71.0)
+- A view, not a workflow: the filters record nothing and refund nothing — recording a payment is still `invoice record-payment` / `mark-paid` through the same overpayment guard, `--currency` matches the invoice's currency (a payment has no currency of its own), and `--method` matches the stored method text exactly (case aside), so a payment recorded as `bank xfer` does not list under `--method "bank transfer"`. Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.70.0] - 2026-12-23
 
 Agency-mode slice #63: `payout list` filters. `invoice list` (v0.66.0), `project list` (v0.67.0), `client list` (v0.68.0) and `freelancer list` (v0.69.0) all filter, but `payout list` itself only restricted to one freelancer: "what went out in EUR" or "what did we pay by bank transfer" — the exact questions when reconciling the ledger against a bank statement — meant scanning every payout line. This slice gives the payout ledger the same filter discipline the other lists just got.

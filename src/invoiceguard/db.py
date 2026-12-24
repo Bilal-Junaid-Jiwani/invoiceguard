@@ -950,7 +950,9 @@ class DB:
 
     def list_payments(self, invoice_id: int | None = None,
                       client_id: int | None = None,
-                      freelancer_id: int | None = None
+                      freelancer_id: int | None = None,
+                      currency: str | None = None,
+                      method: str | None = None
                       ) -> list[dict]:
         """Payment ledger rows, newest first — the money-in mirror
         of `list_payouts()`.
@@ -960,7 +962,13 @@ class DB:
         (name None when unassigned), so the whole ledger reads
         without cross-referencing `invoice show` per payment.
         Optional filters restrict to one invoice, one client, or
-        one attributed freelancer; they combine (AND).
+        one attributed freelancer; ``currency`` restricts to one
+        invoice currency code (case-insensitive, surrounding space
+        ignored); ``method`` restricts to payments recorded with
+        exactly that method (case-insensitive, surrounding space
+        ignored — ``bank`` does not match ``bank transfer``, and a
+        payment with no method recorded never matches). A blank
+        currency or method is no restriction. Filters combine (AND).
         """
         q = ("""SELECT pay.*, i.kind AS invoice_kind,
                        i.status AS invoice_status,
@@ -985,6 +993,15 @@ class DB:
         if freelancer_id is not None:
             clauses.append("i.freelancer_id = ?")
             args.append(freelancer_id)
+        code = (currency or "").strip().upper()
+        if code:
+            clauses.append("UPPER(i.currency) = ?")
+            args.append(code)
+        how = (method or "").strip().lower()
+        if how:
+            clauses.append(
+                "LOWER(TRIM(COALESCE(pay.method, ''))) = ?")
+            args.append(how)
         if clauses:
             q += " WHERE " + " AND ".join(clauses)
         q += " ORDER BY pay.paid_at DESC, pay.id DESC"

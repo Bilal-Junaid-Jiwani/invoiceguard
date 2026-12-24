@@ -2705,6 +2705,8 @@ def payment_summary(db: DB, payment_id: int,
 def payment_list(db: DB, invoice_id: int | None = None,
                  client_id: int | None = None,
                  freelancer_id: int | None = None,
+                 currency: str | None = None,
+                 method: str | None = None,
                  as_of: str | date | None = None) -> list[dict]:
     """The payment ledger, newest first — money in, whole book.
 
@@ -2713,9 +2715,13 @@ def payment_list(db: DB, invoice_id: int | None = None,
     payment (including payments against invoices now paid in full
     or voided after payment, so the ledger reconciles), joined
     with its invoice, project, client, and attributed freelancer.
-    Optional *invoice_id* / *client_id* / *freelancer_id* filters
-    restrict the ledger and combine (AND); an unknown id raises
-    ValueError rather than silently listing nothing.
+    Optional *invoice_id* / *client_id* / *freelancer_id* /
+    *currency* (case-insensitive invoice currency code) / *method*
+    (exact method text, case-insensitive — a payment with no method
+    recorded never matches; a blank currency or method is no
+    restriction) filters restrict the ledger and combine (AND); an
+    unknown id raises ValueError rather than silently listing
+    nothing.
 
     Each assigned row also carries the attributed freelancer's
     payout timing for the payment's own currency — *payout_status*
@@ -2742,7 +2748,8 @@ def payment_list(db: DB, invoice_id: int | None = None,
               if r["currency"]}
     rows = db.list_payments(invoice_id=invoice_id,
                             client_id=client_id,
-                            freelancer_id=freelancer_id)
+                            freelancer_id=freelancer_id,
+                            currency=currency, method=method)
     for row in rows:
         t = timing.get((row["freelancer_id"], row["currency"]), {})
         row["payout_status"] = t.get("payout_status")

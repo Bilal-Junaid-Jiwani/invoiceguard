@@ -1849,14 +1849,20 @@ def payment():
 @click.option("--freelancer", "freelancer_id", type=int, default=None,
               help="Only show payments on invoices attributed to "
                    "this freelancer")
+@click.option("--currency", default=None,
+              help="Only show payments in this currency code "
+                   "(case-insensitive)")
+@click.option("--method", default=None,
+              help="Only show payments recorded with exactly this "
+                   "method (case-insensitive), e.g. 'bank transfer'")
 @click.option("--as-of", "as_of", default=None,
               help="Project payout timing as of YYYY-MM-DD "
                    "(default: today)")
 @click.option("--csv", "csv_path", default=None, metavar="PATH",
               help="Also write the payment ledger as CSV to PATH "
                    "('-' prints the CSV instead of the text list)")
-def payment_list_cmd(invoice_id, client_id, freelancer_id, as_of,
-                     csv_path):
+def payment_list_cmd(invoice_id, client_id, freelancer_id, currency,
+                     method, as_of, csv_path):
     """List recorded payments, newest first.
 
     The money-in mirror of `payout list`: every payment clients
@@ -1869,10 +1875,15 @@ def payment_list_cmd(invoice_id, client_id, freelancer_id, as_of,
     schedule, from the same `agency summary` rows as of
     `--as-of`, default today; unassigned prints as unassigned
     with no timing phrase). `--invoice` / `--client` /
-    `--freelancer` restrict the ledger and combine; an unknown
-    id or invalid `--as-of` is a clean error. A per-currency
-    total of the listed payments closes the list (currencies
-    never mixed); an empty ledger prints `no payments recorded`.
+    `--freelancer`, `--currency` (case-insensitive code), and
+    `--method` (exact method text, case-insensitive — `bank` does
+    not match `bank transfer`, and a payment with no method
+    recorded never matches) restrict the ledger and combine (AND);
+    an unknown id or invalid `--as-of` is a clean error. A
+    per-currency total of the listed payments closes the list
+    (currencies never mixed); a filtered result with nothing in it
+    prints `no payments found` (an unfiltered empty ledger still
+    prints `no payments recorded`, as before).
     `--csv PATH` exports exactly the listed rows as a
     spreadsheet with the same timing in trailing
     `payout_status` / `payout_date` columns; `-` prints the CSV
@@ -1890,6 +1901,7 @@ def payment_list_cmd(invoice_id, client_id, freelancer_id, as_of,
         rows = payment_list(db, invoice_id=invoice_id,
                             client_id=client_id,
                             freelancer_id=freelancer_id,
+                            currency=currency, method=method,
                             as_of=as_of)
     except ValueError as e:
         db.close()
@@ -1902,7 +1914,13 @@ def payment_list_cmd(invoice_id, client_id, freelancer_id, as_of,
     if csv_path:
         Path(csv_path).write_text(csv_text, encoding="utf-8")
     if not rows:
-        click.echo("no payments recorded")
+        filtered = (invoice_id is not None
+                    or client_id is not None
+                    or freelancer_id is not None
+                    or (currency or "").strip()
+                    or (method or "").strip())
+        click.echo("no payments found" if filtered
+                   else "no payments recorded")
     for p in rows:
         if p["freelancer_name"]:
             status = p["payout_status"]
