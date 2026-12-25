@@ -147,11 +147,11 @@ invoiceguard dashboard --port 8080
 <p>When <strong>no</strong> token is configured the pages are unauthenticated, and startup logs and prints a loud warning saying so — that mode is for trusted localhost only; never expose the app beyond one without a token (put it behind TLS if you do: the token travels in headers/cookies). The webhook endpoint (verified by Stripe signature), the <code>/sign/{token}</code> pages (the URL token is the capability), and <code>/healthz</code> are never token-gated.</p>
 <h2 id="screenshots">Screenshots</h2>
 <p>Captured from the real dashboard running locally against seeded demo data (every sample name is labeled <code>(demo)</code>):</p>
-<p><img src="assets/img/dashboard-list.png" alt="Invoice list" loading="lazy"></p>
+<p><img src="assets/img/dashboard-list.webp" alt="Invoice list" loading="lazy"></p>
 <p><em>Invoice list — status filters, totals, and escalation stages.</em></p>
-<p><img src="assets/img/dashboard-detail.png" alt="Invoice detail" loading="lazy"></p>
+<p><img src="assets/img/dashboard-detail.webp" alt="Invoice detail" loading="lazy"></p>
 <p><em>Invoice detail — timeline of dunning events and reminders.</em></p>
-<p><img src="assets/img/dashboard-partial-payment.png" alt="Invoice detail with partial payment" loading="lazy"></p>
+<p><img src="assets/img/dashboard-partial-payment.webp" alt="Invoice detail with partial payment" loading="lazy"></p>
 <p><em>Invoice detail — a partially-paid invoice: Paid/Outstanding amounts, the payments ledger, and payment events in the timeline.</em></p>
 <h2 id="notes">Notes</h2>
 <ul>

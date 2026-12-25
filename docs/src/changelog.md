@@ -6,6 +6,13 @@ description: InvoiceGuard release history — newest first, no fluff.
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.71.1] - 2026-12-25
+
+Brand consistency release: new Ledger Line logo (an invoice whose gold ledger line clears the edge) replaces the generic shield mark, applied identically to the README, website, docs, dashboard header and favicon, with a new 1200x630 social preview image. Website test count corrected to 883, dashboard screenshots regenerated from the current product as WebP.
+
+### Honest scope (0.71.1)
+- No behavior change: logo, favicon, screenshots and site copy only. The dashboard header now carries the same mark as every other surface.
+
 ## [0.71.0] - 2026-12-24
 
 Agency-mode slice #64: `payment list` filters. `payout list` (v0.70.0) filters by currency and method, but `payment list` itself — the money-in mirror — only restricted by invoice / client / freelancer: "what came in in EUR" or "what did clients pay by bank transfer" — the exact questions when reconciling the ledger against a bank statement — meant scanning every payment line. This slice gives the payment ledger the same filter discipline the payout ledger just got.

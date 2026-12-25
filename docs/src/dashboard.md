@@ -36,15 +36,15 @@ When **no** token is configured the pages are unauthenticated, and startup logs 
 
 Captured from the real dashboard running locally against seeded demo data (every sample name is labeled `(demo)`):
 
-![Invoice list](assets/img/dashboard-list.png)
+![Invoice list](assets/img/dashboard-list.webp)
 
 *Invoice list — status filters, totals, and escalation stages.*
 
-![Invoice detail](assets/img/dashboard-detail.png)
+![Invoice detail](assets/img/dashboard-detail.webp)
 
 *Invoice detail — timeline of dunning events and reminders.*
 
-![Invoice detail with partial payment](assets/img/dashboard-partial-payment.png)
+![Invoice detail with partial payment](assets/img/dashboard-partial-payment.webp)
 
 *Invoice detail — a partially-paid invoice: Paid/Outstanding amounts, the payments ledger, and payment events in the timeline.*
 
