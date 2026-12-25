@@ -819,14 +819,21 @@ class DB:
     def list_invoices(self, status: str | None = None,
                       client_id: int | None = None,
                       project_id: int | None = None,
-                      freelancer_id: int | None = None
+                      freelancer_id: int | None = None,
+                      currency: str | None = None,
+                      kind: str | None = None
                       ) -> list[sqlite3.Row]:
         """Invoices in id order, optionally filtered.
 
         ``status`` matches the stored status exactly; ``client_id``
         restricts to that client's projects, ``project_id`` to one
         project, ``freelancer_id`` to invoices attributed to that
-        freelancer. Filters combine (AND). Each row also carries
+        freelancer; ``currency`` restricts to one invoice currency
+        code (case-insensitive, surrounding space ignored — a blank
+        currency is no restriction, the same discipline
+        ``list_payments`` / ``list_payouts`` use); ``kind`` matches
+        the stored kind exactly (``deposit`` / ``milestone`` /
+        ``final``). Filters combine (AND). Each row also carries
         ``client_id`` alongside the joined names.
         """
         q = ("""SELECT i.*, p.title AS project_title,
@@ -849,6 +856,13 @@ class DB:
         if freelancer_id is not None:
             clauses.append("i.freelancer_id = ?")
             args.append(freelancer_id)
+        code = (currency or "").strip().upper()
+        if code:
+            clauses.append("UPPER(i.currency) = ?")
+            args.append(code)
+        if kind is not None:
+            clauses.append("i.kind = ?")
+            args.append(kind)
         if clauses:
             q += " WHERE " + " AND ".join(clauses)
         q += " ORDER BY i.id"

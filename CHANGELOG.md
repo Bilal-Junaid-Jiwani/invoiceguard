@@ -2,6 +2,16 @@
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.72.0] - 2026-12-25
+
+Agency-mode slice #65: `invoice list` currency/kind filters. `payment list` (v0.71.0) and `payout list` (v0.70.0) filter by currency, but `invoice list` itself — the book both ledgers hang off — only restricted by status / client / project / freelancer: "what is still open in EUR" or "which deposit invoices are unpaid" meant scanning every invoice line. This slice gives the book the same filter discipline the ledgers just got, plus the kind axis the ledgers don't have.
+
+### Added
+- **`invoiceguard invoice list [--status STATUS] [--client ID] [--project ID] [--freelancer ID] [--currency CODE] [--kind deposit|milestone|final] [--as-of DATE] [--csv PATH]`** — `--currency` (case-insensitive invoice currency code, surrounding space ignored, a blank code is no restriction — the same discipline `payment list` / `payout list` use) and `--kind` (exact kind, validated by the CLI) restrict the list and combine (AND) with the existing `--status` / `--client` / `--project` / `--freelancer` filters; an empty result still prints `no invoices found`, an unknown client / project / freelancer id is still a clean error, and `--csv PATH` exports exactly the listed rows with the same columns as before. `db.list_invoices(..., currency=None, kind=None)` is the library read — existing callers are unchanged. Pinned by a new test file `tests/test_invoice_list_currency_kind_filters.py` (currency filter case-insensitive incl. a lowercase-stored code and surrounding space, kind filter, filters combining incl. currency+status and an empty intersection said out loud, the library read incl. blank currency, bad-kind clean error, filtered CSV incl. header-only empty export, empty book). Docs: README invoice list row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, site test count, and the changelog; generated docs pages rebuilt.
+
+### Honest scope (0.72.0)
+- A view, not a workflow: the filters change no invoice state and send nothing — dunning is still `check-due` / `invoice notify`, and `--currency` matches the invoice's own stored code (case aside), so a project billed in EUR with a USD invoice lists that invoice under USD, not EUR. Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.71.1] - 2026-12-25
 
 Brand consistency release: new Ledger Line logo (an invoice whose gold ledger line clears the edge) replaces the generic shield mark, applied identically to the README, website, docs, dashboard header and favicon, with a new 1200x630 social preview image. Website test count corrected to 883, dashboard screenshots regenerated from the current product as WebP.

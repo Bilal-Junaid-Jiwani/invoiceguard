@@ -2599,17 +2599,25 @@ def invoice_create(project_id, kind, amount, due_days):
               help="Only show invoices on project ID")
 @click.option("--freelancer", "freelancer_id", type=int, default=None,
               help="Only show invoices attributed to freelancer ID")
+@click.option("--currency", default=None,
+              help="Only show invoices in this currency code "
+                   "(case-insensitive)")
+@click.option("--kind", "kind", default=None,
+              type=click.Choice(["deposit", "milestone", "final"]),
+              help="Only show invoices of this kind")
 @click.option("--csv", "csv_path", default=None, metavar="PATH",
               help="Also write the list as CSV to PATH "
                    "('-' prints the CSV instead of the text list)")
 def invoice_list(as_of, status, client_id, project_id, freelancer_id,
-                 csv_path):
+                 currency, kind, csv_path):
     """List invoices.
 
-    `--status`, `--client`, `--project`, and `--freelancer`
-    restrict the list and combine (AND); an unknown client,
-    project, or freelancer id is a clean error, and an empty
-    result prints `no invoices found` instead of silence.
+    `--status`, `--client`, `--project`, `--freelancer`,
+    `--currency` (case-insensitive code), and `--kind`
+    (`deposit` / `milestone` / `final`) restrict the list and
+    combine (AND); an unknown client, project, or freelancer id
+    is a clean error, and an empty result prints
+    `no invoices found` instead of silence.
 
     Each line also carries payout timing for the invoice's attributed
     freelancer, taken from the same `agency summary` rows (derived
@@ -2646,7 +2654,8 @@ def invoice_list(as_of, status, client_id, project_id, freelancer_id,
         raise click.ClickException(f"no freelancer #{freelancer_id}")
     rows = db.list_invoices(status=status, client_id=client_id,
                             project_id=project_id,
-                            freelancer_id=freelancer_id)
+                            freelancer_id=freelancer_id,
+                            currency=currency, kind=kind)
     try:
         # Per-(freelancer, currency) timing from the same agency
         # summary rows the report joins onto its rows — each invoice
