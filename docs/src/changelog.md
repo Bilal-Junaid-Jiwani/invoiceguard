@@ -6,6 +6,16 @@ description: InvoiceGuard release history — newest first, no fluff.
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.73.0] - 2026-12-26
+
+Agency-mode slice #66: `agency summary` currency filter. `invoice list` (v0.72.0), `payment list` (v0.71.0) and `payout list` (v0.70.0) filter by currency, but `agency summary` itself — the whole-book view those ledgers roll up into — only restricted to one freelancer: "what do we owe across the roster in EUR" meant reading every currency line of every freelancer section. This slice gives the whole-book view the same filter discipline the ledgers just got.
+
+### Added
+- **`invoiceguard agency summary [--freelancer ID] [--currency CODE] [--as-of DATE] [--csv PATH]`** — `--currency` (case-insensitive currency code, surrounding space ignored, a blank code is no restriction — the same discipline `invoice list` / `payment list` / `payout list` use) restricts the summary and its TOTALS to one currency and combines (AND) with the existing `--freelancer` filter; freelancers with no billable invoices in that currency drop out entirely, a filtered result with nobody in it prints `no freelancers found` (an unfiltered empty roster still prints `no freelancers on the roster`, as before; the `--csv -` form prints a header-only CSV with no text line), and `--csv PATH` exports exactly the filtered rows plus their TOTALS rows with the same columns as before. `reports.agency_summary(..., currency=None)` and `reports.agency_summary_totals(..., currency=None)` are the library reads — existing callers are unchanged. Pinned by a new test file `tests/test_agency_summary_currency_filter.py` (currency filter case-insensitive incl. a lowercase-stored code and surrounding space, filters combining incl. an empty intersection said out loud, the library reads incl. blank currency, filtered CSV incl. header-only empty export, empty roster). Docs: README agency summary row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, site test count, and the changelog; generated docs pages rebuilt.
+
+### Honest scope (0.73.0)
+- A view, not a workflow: the filter records nothing and pays nobody — recording a payout is still `payout record` / `payout settle*` through the same collected-money guard, and `--currency` matches the summary row's stored code (case aside), so a stored-lowercase `eur` row keeps its own TOTALS line, exactly as it does unfiltered. Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.72.0] - 2026-12-25
 
 Agency-mode slice #65: `invoice list` currency/kind filters. `payment list` (v0.71.0) and `payout list` (v0.70.0) filter by currency, but `invoice list` itself — the book both ledgers hang off — only restricted by status / client / project / freelancer: "what is still open in EUR" or "which deposit invoices are unpaid" meant scanning every invoice line. This slice gives the book the same filter discipline the ledgers just got, plus the kind axis the ledgers don't have.

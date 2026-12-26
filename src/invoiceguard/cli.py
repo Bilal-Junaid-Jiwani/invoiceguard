@@ -2076,13 +2076,16 @@ def agency():
 @agency.command("summary")
 @click.option("--freelancer", "freelancer_id", type=int, default=None,
               help="Only summarize this freelancer")
+@click.option("--currency", default=None,
+              help="Only summarize this currency code "
+                   "(case-insensitive)")
 @click.option("--as-of", "as_of", default=None,
               help="Project payout timing as of YYYY-MM-DD "
                    "(default: today)")
 @click.option("--csv", "csv_path", default=None, metavar="PATH",
               help="Also write the whole-book view as CSV to PATH "
                    "('-' prints the CSV instead of the text summary)")
-def agency_summary_cmd(freelancer_id, as_of, csv_path):
+def agency_summary_cmd(freelancer_id, currency, as_of, csv_path):
     """Summarize the whole agency book, per freelancer per currency.
 
     One section per roster freelancer: billed, collected, outstanding,
@@ -2104,23 +2107,38 @@ def agency_summary_cmd(freelancer_id, as_of, csv_path):
     one row per freelancer per currency plus one TOTALS row per
     currency, with the same money columns and the same timing
     (`payout_status` / `payout_date`) on every row — projected with
-    `--as-of` like the text lines. Read-only: nothing is recorded or
-    transferred.
+    `--as-of` like the text lines. `--currency CODE` restricts the
+    summary (and its TOTALS) to one currency — case-insensitive,
+    surrounding space ignored, a blank code is no restriction — and
+    combines (AND) with `--freelancer`; a filtered result with
+    nobody in it prints `no freelancers found` (an unfiltered empty
+    roster still prints `no freelancers on the roster`, as before;
+    the `--csv -` form still prints a header-only CSV with no text
+    line). Read-only: nothing is recorded or transferred.
     """
     db = _db()
     if freelancer_id is not None and not db.get_freelancer(freelancer_id):
         db.close()
         raise click.ClickException(f"no freelancer #{freelancer_id}")
     try:
-        rows = agency_summary(db, freelancer_id, as_of=as_of)
-        totals = agency_summary_totals(db, freelancer_id, as_of=as_of)
+        rows = agency_summary(db, freelancer_id, as_of=as_of,
+                              currency=currency)
+        totals = agency_summary_totals(db, freelancer_id, as_of=as_of,
+                                       currency=currency)
     except ValueError as e:
         db.close()
         raise click.ClickException(str(e))
     csv_text = agency_summary_csv(rows, totals) if csv_path else None
     db.close()
-    if not rows:
+    if not rows and not (currency or "").strip():
         click.echo("no freelancers on the roster")
+        return
+    if not rows and csv_path != "-":
+        click.echo("no freelancers found")
+        if csv_path:
+            Path(csv_path).write_text(csv_text, encoding="utf-8")
+            click.echo(f"wrote agency summary CSV: {csv_path} "
+                       f"(0 rows)")
         return
     if csv_path == "-":
         click.echo(csv_text, nl=False)

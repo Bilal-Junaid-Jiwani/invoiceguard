@@ -1338,7 +1338,8 @@ def payout_suggestions(db: DB, freelancer_id: int | None = None) -> list[dict]:
 
 
 def agency_summary(db: DB, freelancer_id: int | None = None,
-                   as_of: str | date | None = None) -> list[dict]:
+                   as_of: str | date | None = None,
+                   currency: str | None = None) -> list[dict]:
     """Whole-book agency view: one row per freelancer per currency.
 
     Each row is a `freelancer_earnings()` row (billed / collected /
@@ -1364,7 +1365,12 @@ def agency_summary(db: DB, freelancer_id: int | None = None,
     This is the view `payout suggest` and `freelancer show` cannot give
     on their own: suggest lists only actionable rows, and show covers
     one freelancer at a time. Pass freelancer_id to restrict to one
-    freelancer; raises ValueError when they do not exist.
+    freelancer; raises ValueError when they do not exist. Pass
+    *currency* to restrict to one currency (case-insensitive,
+    surrounding space ignored; a blank code is no restriction, the
+    same discipline the ledger list filters use) — freelancers with
+    no billable invoices in that currency drop out entirely, since
+    their currency-None row is not in it.
     """
     sugg = {(s["freelancer_id"], s["currency"]): s
             for s in payout_suggestions(db, freelancer_id)}
@@ -1405,11 +1411,16 @@ def agency_summary(db: DB, freelancer_id: int | None = None,
             row["payout_status"] = "settled"
             row["missed_payout_date"] = None
         rows.append(row)
+    code = (currency or "").strip().upper()
+    if code:
+        rows = [r for r in rows
+                if (r["currency"] or "").strip().upper() == code]
     return rows
 
 
 def agency_summary_totals(db: DB, freelancer_id: int | None = None,
-                          as_of: str | date | None = None
+                          as_of: str | date | None = None,
+                          currency: str | None = None
                           ) -> dict[str, dict]:
     """Per-currency totals across the agency summary, with payout timing.
 
@@ -1433,7 +1444,8 @@ def agency_summary_totals(db: DB, freelancer_id: int | None = None,
     one. Read-only, like the summary itself.
     """
     totals: dict[str, dict] = {}
-    for r in agency_summary(db, freelancer_id, as_of=as_of):
+    for r in agency_summary(db, freelancer_id, as_of=as_of,
+                            currency=currency):
         cur = r["currency"]
         if not cur:
             continue

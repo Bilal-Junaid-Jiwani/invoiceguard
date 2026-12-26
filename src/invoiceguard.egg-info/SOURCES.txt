@@ -33,6 +33,7 @@ src/invoiceguard/web/templates/sign.html
 src/invoiceguard/web/templates/signed.html
 tests/test_agency_summary.py
 tests/test_agency_summary_csv.py
+tests/test_agency_summary_currency_filter.py
 tests/test_check_due_csv.py
 tests/test_check_due_dry_run.py
 tests/test_cli.py
