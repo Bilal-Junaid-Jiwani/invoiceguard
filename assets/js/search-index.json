@@ -369,11 +369,23 @@
   "description": "InvoiceGuard release history — newest first, no fluff.",
   "headings": [
    {
+    "id": "0730---2026-12-26",
+    "text": "[0.73.0] - 2026-12-26"
+   },
+   {
+    "id": "added",
+    "text": "Added"
+   },
+   {
+    "id": "honest-scope-0730",
+    "text": "Honest scope (0.73.0)"
+   },
+   {
     "id": "0720---2026-12-25",
     "text": "[0.72.0] - 2026-12-25"
    },
    {
-    "id": "added",
+    "id": "added-2",
     "text": "Added"
    },
    {
@@ -393,7 +405,7 @@
     "text": "[0.71.0] - 2026-12-24"
    },
    {
-    "id": "added-2",
+    "id": "added-3",
     "text": "Added"
    },
    {
@@ -405,7 +417,7 @@
     "text": "[0.70.0] - 2026-12-23"
    },
    {
-    "id": "added-3",
+    "id": "added-4",
     "text": "Added"
    },
    {
@@ -417,7 +429,7 @@
     "text": "[0.69.0] - 2026-12-22"
    },
    {
-    "id": "added-4",
+    "id": "added-5",
     "text": "Added"
    },
    {
@@ -429,7 +441,7 @@
     "text": "[0.68.0] - 2026-12-21"
    },
    {
-    "id": "added-5",
+    "id": "added-6",
     "text": "Added"
    },
    {
@@ -441,7 +453,7 @@
     "text": "[0.67.0] - 2026-12-20"
    },
    {
-    "id": "added-6",
+    "id": "added-7",
     "text": "Added"
    },
    {
@@ -453,7 +465,7 @@
     "text": "[0.66.0] - 2026-12-19"
    },
    {
-    "id": "added-7",
+    "id": "added-8",
     "text": "Added"
    },
    {
@@ -465,7 +477,7 @@
     "text": "[0.65.0] - 2026-12-18"
    },
    {
-    "id": "added-8",
+    "id": "added-9",
     "text": "Added"
    },
    {
@@ -477,7 +489,7 @@
     "text": "[0.64.0] - 2026-12-17"
    },
    {
-    "id": "added-9",
+    "id": "added-10",
     "text": "Added"
    },
    {
@@ -493,7 +505,7 @@
     "text": "[0.63.0] - 2026-12-16"
    },
    {
-    "id": "added-10",
+    "id": "added-11",
     "text": "Added"
    },
    {
@@ -505,7 +517,7 @@
     "text": "[0.62.0] - 2026-12-15"
    },
    {
-    "id": "added-11",
+    "id": "added-12",
     "text": "Added"
    },
    {
@@ -517,7 +529,7 @@
     "text": "[0.61.0] - 2026-12-14"
    },
    {
-    "id": "added-12",
+    "id": "added-13",
     "text": "Added"
    },
    {
@@ -529,7 +541,7 @@
     "text": "[0.60.0] - 2026-12-13"
    },
    {
-    "id": "added-13",
+    "id": "added-14",
     "text": "Added"
    },
    {
@@ -541,7 +553,7 @@
     "text": "[0.59.0] - 2026-12-12"
    },
    {
-    "id": "added-14",
+    "id": "added-15",
     "text": "Added"
    },
    {
@@ -553,7 +565,7 @@
     "text": "[0.58.0] - 2026-12-11"
    },
    {
-    "id": "added-15",
+    "id": "added-16",
     "text": "Added"
    },
    {
@@ -565,7 +577,7 @@
     "text": "[0.57.0] - 2026-12-10"
    },
    {
-    "id": "added-16",
+    "id": "added-17",
     "text": "Added"
    },
    {
@@ -577,7 +589,7 @@
     "text": "[0.56.0] - 2026-12-09"
    },
    {
-    "id": "added-17",
+    "id": "added-18",
     "text": "Added"
    },
    {
@@ -589,7 +601,7 @@
     "text": "[0.55.0] - 2026-12-08"
    },
    {
-    "id": "added-18",
+    "id": "added-19",
     "text": "Added"
    },
    {
@@ -601,7 +613,7 @@
     "text": "[0.54.0] - 2026-12-07"
    },
    {
-    "id": "added-19",
+    "id": "added-20",
     "text": "Added"
    },
    {
@@ -613,7 +625,7 @@
     "text": "[0.53.0] - 2026-12-06"
    },
    {
-    "id": "added-20",
+    "id": "added-21",
     "text": "Added"
    },
    {
@@ -625,7 +637,7 @@
     "text": "[0.52.0] - 2026-12-05"
    },
    {
-    "id": "added-21",
+    "id": "added-22",
     "text": "Added"
    },
    {
@@ -637,7 +649,7 @@
     "text": "[0.51.0] - 2026-12-04"
    },
    {
-    "id": "added-22",
+    "id": "added-23",
     "text": "Added"
    },
    {
@@ -649,7 +661,7 @@
     "text": "[0.50.0] - 2026-12-03"
    },
    {
-    "id": "added-23",
+    "id": "added-24",
     "text": "Added"
    },
    {
@@ -661,7 +673,7 @@
     "text": "[0.49.0] - 2026-12-02"
    },
    {
-    "id": "added-24",
+    "id": "added-25",
     "text": "Added"
    },
    {
@@ -677,7 +689,7 @@
     "text": "[0.48.0] - 2026-12-01"
    },
    {
-    "id": "added-25",
+    "id": "added-26",
     "text": "Added"
    },
    {
@@ -689,7 +701,7 @@
     "text": "[0.47.0] - 2026-11-30"
    },
    {
-    "id": "added-26",
+    "id": "added-27",
     "text": "Added"
    },
    {
@@ -701,7 +713,7 @@
     "text": "[0.46.0] - 2026-11-29"
    },
    {
-    "id": "added-27",
+    "id": "added-28",
     "text": "Added"
    },
    {
@@ -713,7 +725,7 @@
     "text": "[0.45.0] - 2026-11-28"
    },
    {
-    "id": "added-28",
+    "id": "added-29",
     "text": "Added"
    },
    {
@@ -725,7 +737,7 @@
     "text": "[0.44.0] - 2026-11-27"
    },
    {
-    "id": "added-29",
+    "id": "added-30",
     "text": "Added"
    },
    {
@@ -737,7 +749,7 @@
     "text": "[0.43.0] - 2026-11-26"
    },
    {
-    "id": "added-30",
+    "id": "added-31",
     "text": "Added"
    },
    {
@@ -749,7 +761,7 @@
     "text": "[0.42.0] - 2026-11-25"
    },
    {
-    "id": "added-31",
+    "id": "added-32",
     "text": "Added"
    },
    {
@@ -761,7 +773,7 @@
     "text": "[0.41.1] - 2026-11-24"
    },
    {
-    "id": "added-32",
+    "id": "added-33",
     "text": "Added"
    },
    {
@@ -777,7 +789,7 @@
     "text": "Fixed"
    },
    {
-    "id": "added-33",
+    "id": "added-34",
     "text": "Added"
    },
    {
@@ -789,7 +801,7 @@
     "text": "[0.40.0] - 2026-11-23"
    },
    {
-    "id": "added-34",
+    "id": "added-35",
     "text": "Added"
    },
    {
@@ -801,7 +813,7 @@
     "text": "[0.39.0] - 2026-11-22"
    },
    {
-    "id": "added-35",
+    "id": "added-36",
     "text": "Added"
    },
    {
@@ -813,7 +825,7 @@
     "text": "[0.38.0] - 2026-11-21"
    },
    {
-    "id": "added-36",
+    "id": "added-37",
     "text": "Added"
    },
    {
@@ -825,7 +837,7 @@
     "text": "[0.37.0] - 2026-11-20"
    },
    {
-    "id": "added-37",
+    "id": "added-38",
     "text": "Added"
    },
    {
@@ -841,7 +853,7 @@
     "text": "[0.36.0] - 2026-11-19"
    },
    {
-    "id": "added-38",
+    "id": "added-39",
     "text": "Added"
    },
    {
@@ -853,7 +865,7 @@
     "text": "[0.35.0] - 2026-11-18"
    },
    {
-    "id": "added-39",
+    "id": "added-40",
     "text": "Added"
    },
    {
@@ -865,7 +877,7 @@
     "text": "[0.34.0] - 2026-11-17"
    },
    {
-    "id": "added-40",
+    "id": "added-41",
     "text": "Added"
    },
    {
@@ -877,7 +889,7 @@
     "text": "[0.33.0] - 2026-11-16"
    },
    {
-    "id": "added-41",
+    "id": "added-42",
     "text": "Added"
    },
    {
@@ -889,7 +901,7 @@
     "text": "[0.32.0] - 2026-11-15"
    },
    {
-    "id": "added-42",
+    "id": "added-43",
     "text": "Added"
    },
    {
@@ -901,7 +913,7 @@
     "text": "[0.31.0] - 2026-11-14"
    },
    {
-    "id": "added-43",
+    "id": "added-44",
     "text": "Added"
    },
    {
@@ -913,7 +925,7 @@
     "text": "[0.30.0] - 2026-11-13"
    },
    {
-    "id": "added-44",
+    "id": "added-45",
     "text": "Added"
    },
    {
@@ -925,7 +937,7 @@
     "text": "[0.29.0] - 2026-11-12"
    },
    {
-    "id": "added-45",
+    "id": "added-46",
     "text": "Added"
    },
    {
@@ -937,7 +949,7 @@
     "text": "[0.28.0] - 2026-11-11"
    },
    {
-    "id": "added-46",
+    "id": "added-47",
     "text": "Added"
    },
    {
@@ -949,7 +961,7 @@
     "text": "[0.27.0] - 2026-11-10"
    },
    {
-    "id": "added-47",
+    "id": "added-48",
     "text": "Added"
    },
    {
@@ -961,7 +973,7 @@
     "text": "[0.26.0] - 2026-11-09"
    },
    {
-    "id": "added-48",
+    "id": "added-49",
     "text": "Added"
    },
    {
@@ -981,7 +993,7 @@
     "text": "[0.25.0] - 2026-11-07"
    },
    {
-    "id": "added-49",
+    "id": "added-50",
     "text": "Added"
    },
    {
@@ -993,7 +1005,7 @@
     "text": "[0.24.0] - 2026-11-06"
    },
    {
-    "id": "added-50",
+    "id": "added-51",
     "text": "Added"
    },
    {
@@ -1005,7 +1017,7 @@
     "text": "[0.23.0] - 2026-11-05"
    },
    {
-    "id": "added-51",
+    "id": "added-52",
     "text": "Added"
    },
    {
@@ -1017,7 +1029,7 @@
     "text": "[0.22.0] - 2026-11-04"
    },
    {
-    "id": "added-52",
+    "id": "added-53",
     "text": "Added"
    },
    {
@@ -1029,7 +1041,7 @@
     "text": "[0.21.0] - 2026-11-03"
    },
    {
-    "id": "added-53",
+    "id": "added-54",
     "text": "Added"
    },
    {
@@ -1041,7 +1053,7 @@
     "text": "[0.20.0] - 2026-11-02"
    },
    {
-    "id": "added-54",
+    "id": "added-55",
     "text": "Added"
    },
    {
@@ -1053,7 +1065,7 @@
     "text": "[0.19.0] - 2026-11-01"
    },
    {
-    "id": "added-55",
+    "id": "added-56",
     "text": "Added"
    },
    {
@@ -1065,7 +1077,7 @@
     "text": "[0.18.0] - 2026-10-31"
    },
    {
-    "id": "added-56",
+    "id": "added-57",
     "text": "Added"
    },
    {
@@ -1077,7 +1089,7 @@
     "text": "[0.17.0] - 2026-10-30"
    },
    {
-    "id": "added-57",
+    "id": "added-58",
     "text": "Added"
    },
    {
@@ -1089,7 +1101,7 @@
     "text": "[0.16.0] - 2026-10-29"
    },
    {
-    "id": "added-58",
+    "id": "added-59",
     "text": "Added"
    },
    {
@@ -1101,7 +1113,7 @@
     "text": "[0.15.0] - 2026-10-28"
    },
    {
-    "id": "added-59",
+    "id": "added-60",
     "text": "Added"
    },
    {
@@ -1113,7 +1125,7 @@
     "text": "[0.14.0] - 2026-10-27"
    },
    {
-    "id": "added-60",
+    "id": "added-61",
     "text": "Added"
    },
    {
@@ -1125,7 +1137,7 @@
     "text": "[0.13.0] - 2026-10-26"
    },
    {
-    "id": "added-61",
+    "id": "added-62",
     "text": "Added"
    },
    {
@@ -1137,7 +1149,7 @@
     "text": "[0.12.0] - 2026-10-25"
    },
    {
-    "id": "added-62",
+    "id": "added-63",
     "text": "Added"
    },
    {
@@ -1149,7 +1161,7 @@
     "text": "[0.11.0] - 2026-10-24"
    },
    {
-    "id": "added-63",
+    "id": "added-64",
     "text": "Added"
    },
    {
@@ -1161,7 +1173,7 @@
     "text": "[0.10.0] - 2026-10-23"
    },
    {
-    "id": "added-64",
+    "id": "added-65",
     "text": "Added"
    },
    {
@@ -1173,7 +1185,7 @@
     "text": "[0.9.0] - 2026-10-22"
    },
    {
-    "id": "added-65",
+    "id": "added-66",
     "text": "Added"
    },
    {
@@ -1189,7 +1201,7 @@
     "text": "Fixed"
    },
    {
-    "id": "added-66",
+    "id": "added-67",
     "text": "Added"
    },
    {
@@ -1241,7 +1253,7 @@
     "text": "[0.8.0] - 2026-10-16"
    },
    {
-    "id": "added-67",
+    "id": "added-68",
     "text": "Added"
    },
    {
@@ -1261,7 +1273,7 @@
     "text": "[0.7.0] - 2026-10-14"
    },
    {
-    "id": "added-68",
+    "id": "added-69",
     "text": "Added"
    },
    {
@@ -1301,7 +1313,7 @@
     "text": "Fixed"
    },
    {
-    "id": "added-69",
+    "id": "added-70",
     "text": "Added"
    },
    {
@@ -1337,7 +1349,7 @@
     "text": "[0.6.0] - 2026-10-08"
    },
    {
-    "id": "added-70",
+    "id": "added-71",
     "text": "Added"
    },
    {
@@ -1349,7 +1361,7 @@
     "text": "[0.5.0] - 2026-10-07"
    },
    {
-    "id": "added-71",
+    "id": "added-72",
     "text": "Added"
    },
    {
@@ -1361,7 +1373,7 @@
     "text": "[0.4.0] - 2026-10-06"
    },
    {
-    "id": "added-72",
+    "id": "added-73",
     "text": "Added"
    },
    {
@@ -1373,7 +1385,7 @@
     "text": "[0.3.0] - 2026-10-05"
    },
    {
-    "id": "added-73",
+    "id": "added-74",
     "text": "Added"
    },
    {
@@ -1389,7 +1401,7 @@
     "text": "[0.2.0] - 2026-10-04"
    },
    {
-    "id": "added-74",
+    "id": "added-75",
     "text": "Added"
    },
    {
@@ -1401,7 +1413,7 @@
     "text": "[0.1.0] - 2026-10-02"
    },
    {
-    "id": "added-75",
+    "id": "added-76",
     "text": "Added"
    },
    {
@@ -1413,7 +1425,7 @@
     "text": "Honest scope (v1)"
    }
   ],
-  "text": "Every release, newest first. InvoiceGuard follows semver. [0.72.0] - 2026-12-25 Agency-mode slice #65: invoice list currency/kind filters. payment list (v0.71.0) and payout list (v0.70.0) filter by currency, but invoice list itself — the book both ledgers hang off — only restricted by status / client / project / freelancer: \"what is still open in EUR\" or \"which deposit invoices are unpaid\" meant scanning every invoice line. This slice gives the book the same filter discipline the ledgers just got, plus the kind axis the ledgers don't have. Added invoiceguard invoice list [--status STATUS] [--client ID] [--project ID] [--freelancer ID] [--currency CODE] [--kind deposit|milestone|final] [--as-of DATE] [--csv PATH] — --currency (case-insensitive invoice currency code, surrounding space ignored, a blank code is no restriction — the same discipline payment list / payout list use) and --kind (exact kind, validated by the CLI) restrict the list and combine (AND) with the existing --status / --client / --project / --freelancer filters; an empty result still prints no invoices found , an unknown client / project / freelancer id is still a clean error, and --csv PATH exports exactly the listed rows with the same columns as before. db.list_invoices(..., currency=None, kind=None) is the library read — existing callers are unchanged. Pinned by a new test file tests/test_invoice_list_currency_kind_filters.py (currency filter case-insensitive incl. a lowercase-stored code and surrounding space, kind filter, filters combining incl. currency+status and an empty intersection said out loud, the library read incl. blank currency, bad-kind clean error, filtered CSV incl. header-only empty export, empty book). Docs: README invoice list row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, site test count, and the changelog; generated docs pages rebuilt. Honest scope (0.72.0) A view, not a workflow: the filters change no invoice state and send nothing — dunning is still check-due / invoice notify , and --currency matches the invoice's own stored code (case aside), so a project billed in EUR with a USD invoice lists that invoice under USD, not EUR. Multi-freelancer workspaces remain the unshipped half of agency mode. [0.71.1] - 2026-12-25 Brand consistency release: new Ledger Line logo (an invoice whose gold ledger line clears the edge) replaces the generic shield mark, applied identically to the README, website, docs, dashboard header and favicon, with a new 1200x630 social preview image. Website test count corrected to 883, dashboard screenshots regenerated from the current product as WebP. Honest scope (0.71.1) No behavior change: logo, favicon, screenshots and site copy only. The dashboard header now carries the same mark as every other surface. [0.71.0] - 2026-12-24 Agency-mode slice #64: payment list filters. payout list (v0.70.0) filters by currency and method, but payment list itself — the money-in mirror — only restricted by invoice / client / freelancer: \"what came in in EUR\" or \"what did clients pay by bank transfer\" — the exact questions when reconciling the ledger against a bank statement — meant scanning every payment line. This slice gives the payment ledger the same filter discipline the payout ledger just got. Added invoiceguard payment list [--invoice ID] [--client ID] [--freelancer ID] [--currency CODE] [--method TEXT] [--as-of DATE] [--csv PATH] — --currency (case-insensitive invoice currency code) and --method (exact method text, case-insensitive and surrounding space ignored — bank does not match bank transfer , and a payment with no method recorded never matches) restrict the ledger and combine (AND) with the existing --invoice / --client / --freelancer filters; a filtered result with nothing in it prints no payments found (an unfiltered empty ledger still prints no payments recorded , as before; the --csv - form still prints a header-only CSV with no text line), per-currency totals close the filtered list as before"
+  "text": "Every release, newest first. InvoiceGuard follows semver. [0.73.0] - 2026-12-26 Agency-mode slice #66: agency summary currency filter. invoice list (v0.72.0), payment list (v0.71.0) and payout list (v0.70.0) filter by currency, but agency summary itself — the whole-book view those ledgers roll up into — only restricted to one freelancer: \"what do we owe across the roster in EUR\" meant reading every currency line of every freelancer section. This slice gives the whole-book view the same filter discipline the ledgers just got. Added invoiceguard agency summary [--freelancer ID] [--currency CODE] [--as-of DATE] [--csv PATH] — --currency (case-insensitive currency code, surrounding space ignored, a blank code is no restriction — the same discipline invoice list / payment list / payout list use) restricts the summary and its TOTALS to one currency and combines (AND) with the existing --freelancer filter; freelancers with no billable invoices in that currency drop out entirely, a filtered result with nobody in it prints no freelancers found (an unfiltered empty roster still prints no freelancers on the roster , as before; the --csv - form prints a header-only CSV with no text line), and --csv PATH exports exactly the filtered rows plus their TOTALS rows with the same columns as before. reports.agency_summary(..., currency=None) and reports.agency_summary_totals(..., currency=None) are the library reads — existing callers are unchanged. Pinned by a new test file tests/test_agency_summary_currency_filter.py (currency filter case-insensitive incl. a lowercase-stored code and surrounding space, filters combining incl. an empty intersection said out loud, the library reads incl. blank currency, filtered CSV incl. header-only empty export, empty roster). Docs: README agency summary row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, site test count, and the changelog; generated docs pages rebuilt. Honest scope (0.73.0) A view, not a workflow: the filter records nothing and pays nobody — recording a payout is still payout record / payout settle* through the same collected-money guard, and --currency matches the summary row's stored code (case aside), so a stored-lowercase eur row keeps its own TOTALS line, exactly as it does unfiltered. Multi-freelancer workspaces remain the unshipped half of agency mode. [0.72.0] - 2026-12-25 Agency-mode slice #65: invoice list currency/kind filters. payment list (v0.71.0) and payout list (v0.70.0) filter by currency, but invoice list itself — the book both ledgers hang off — only restricted by status / client / project / freelancer: \"what is still open in EUR\" or \"which deposit invoices are unpaid\" meant scanning every invoice line. This slice gives the book the same filter discipline the ledgers just got, plus the kind axis the ledgers don't have. Added invoiceguard invoice list [--status STATUS] [--client ID] [--project ID] [--freelancer ID] [--currency CODE] [--kind deposit|milestone|final] [--as-of DATE] [--csv PATH] — --currency (case-insensitive invoice currency code, surrounding space ignored, a blank code is no restriction — the same discipline payment list / payout list use) and --kind (exact kind, validated by the CLI) restrict the list and combine (AND) with the existing --status / --client / --project / --freelancer filters; an empty result still prints no invoices found , an unknown client / project / freelancer id is still a clean error, and --csv PATH exports exactly the listed rows with the same columns as before. db.list_invoices(..., currency=None, kind=None) is the library read — existing callers are unchanged. Pinned by a new test file tests/test_invoice_list_currency_kind_filters.py (currency filter case-insensitive incl. a lowercase-stored code and surrounding space, kind filter, filters combining incl. currency+status and an empty intersection said out loud, the library read incl. blank currency, bad-kind clean error, filtered CSV incl. header-only empty export, empty"
  },
  {
   "url": "roadmap.html",
