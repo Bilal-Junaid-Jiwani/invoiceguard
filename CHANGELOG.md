@@ -2,6 +2,16 @@
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.74.0] - 2026-12-27
+
+Agency-mode slice #67: `project list` currency filter. `invoice list` (v0.72.0), `payment list` (v0.71.0), `payout list` (v0.70.0) and `agency summary` (v0.73.0) filter by currency, but `project list` itself — the book the invoices hang off — only restricted by client / contract acknowledgment: "which EUR projects still have no contract acknowledgment" meant scanning every project line. This slice gives the project book the same filter discipline the ledgers already have.
+
+### Added
+- **`invoiceguard project list [--client ID] [--ack|--no-ack] [--currency CODE] [--csv PATH]`** — `--currency` (case-insensitive project currency code, surrounding space ignored, a blank code is no restriction — the same discipline `invoice list` / `payment list` / `payout list` / `agency summary` use) restricts the list and combines (AND) with the existing `--client` and `--ack` / `--no-ack` filters; an empty result still prints `no projects found`, an unknown client id is still a clean error, and `--csv PATH` exports exactly the listed rows with the same columns as before. `db.list_projects(..., currency=None)` is the library read — existing callers are unchanged. Pinned by a new test file `tests/test_project_list_currency_filter.py` (currency filter case-insensitive incl. a lowercase-stored code and surrounding space, blank currency, filters combining incl. empty intersections said out loud, the library read, filtered CSV incl. header-only empty export). Docs: README project list row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, site test count, and the changelog; generated docs pages rebuilt.
+
+### Honest scope (0.74.0)
+- A view, not a workflow: the filter records nothing and chases nobody — acknowledging a contract is still `project ack` / the signing flow, and `--currency` matches the project's stored code (case aside), so a stored-lowercase `eur` project keeps its own stored code in the CSV, exactly as it does unfiltered. Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.73.0] - 2026-12-26
 
 Agency-mode slice #66: `agency summary` currency filter. `invoice list` (v0.72.0), `payment list` (v0.71.0) and `payout list` (v0.70.0) filter by currency, but `agency summary` itself — the whole-book view those ledgers roll up into — only restricted to one freelancer: "what do we owe across the roster in EUR" meant reading every currency line of every freelancer section. This slice gives the whole-book view the same filter discipline the ledgers just got.

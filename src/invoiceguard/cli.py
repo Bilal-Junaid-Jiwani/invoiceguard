@@ -2285,15 +2285,20 @@ def project_create(client_name, title, amount, currency, deposit_pct,
 @click.option("--ack/--no-ack", "contract_ack", default=None,
               help="Only show projects whose contract is "
                    "acknowledged (--ack) or not yet (--no-ack)")
+@click.option("--currency", default=None, metavar="CODE",
+              help="Only show projects in this currency code "
+                   "(case-insensitive)")
 @click.option("--csv", "csv_path", default=None, metavar="PATH",
               help="Also write the list as CSV to PATH "
                    "('-' prints the CSV instead of the text list)")
-def project_list(client_id, contract_ack, csv_path):
+def project_list(client_id, contract_ack, currency, csv_path):
     """List projects.
 
-    `--client` and `--ack` / `--no-ack` restrict the list and
-    combine (AND); an unknown client id is a clean error, and an
-    empty result prints `no projects found` instead of silence.
+    `--client`, `--ack` / `--no-ack` and `--currency` restrict
+    the list and combine (AND); the currency code is
+    case-insensitive (surrounding space ignored, a blank code is
+    no restriction), an unknown client id is a clean error, and
+    an empty result prints `no projects found` instead of silence.
 
     The `--csv` export writes exactly the listed rows as a
     spreadsheet: one row per project, in the same id order the
@@ -2307,7 +2312,8 @@ def project_list(client_id, contract_ack, csv_path):
         db.close()
         raise click.ClickException(f"no client #{client_id}")
     rows = db.list_projects(client_id=client_id,
-                            contract_ack=contract_ack)
+                            contract_ack=contract_ack,
+                            currency=currency)
     csv_text = project_list_csv(rows) if csv_path else None
     db.close()
     if csv_path == "-":

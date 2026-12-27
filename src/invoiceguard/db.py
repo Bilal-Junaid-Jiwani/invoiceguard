@@ -657,13 +657,17 @@ class DB:
         ).fetchone()
 
     def list_projects(self, client_id: int | None = None,
-                      contract_ack: bool | None = None
+                      contract_ack: bool | None = None,
+                      currency: str | None = None
                       ) -> list[sqlite3.Row]:
         """Projects in id order, optionally filtered.
 
         ``client_id`` restricts to one client's projects;
         ``contract_ack`` restricts to acknowledged (True) or
-        unacknowledged (False) contracts. Filters combine (AND).
+        unacknowledged (False) contracts; ``currency`` restricts to
+        one project currency code (case-insensitive, surrounding
+        space ignored, a blank code is no restriction — the same
+        discipline ``list_invoices`` uses). Filters combine (AND).
         Each row also carries ``client_name``.
         """
         q = ("""SELECT p.*, c.name AS client_name
@@ -675,6 +679,10 @@ class DB:
         if contract_ack is not None:
             clauses.append("p.contract_ack = ?")
             args.append(1 if contract_ack else 0)
+        code = (currency or "").strip().upper()
+        if code:
+            clauses.append("UPPER(p.currency) = ?")
+            args.append(code)
         if clauses:
             q += " WHERE " + " AND ".join(clauses)
         q += " ORDER BY p.id"
