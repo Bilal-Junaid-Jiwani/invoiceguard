@@ -1090,13 +1090,16 @@ def payout_show(payout_id, as_of):
 @payout.command("suggest")
 @click.option("--freelancer", "freelancer_id", type=int, default=None,
               help="Only suggest payouts for this freelancer")
+@click.option("--currency", default=None, metavar="CODE",
+              help="Only suggest payouts in this currency code "
+                   "(case-insensitive)")
 @click.option("--as-of", "as_of", default=None,
               help="Project payout timing as of YYYY-MM-DD "
                    "(default: today)")
 @click.option("--csv", "csv_path", default=None, metavar="PATH",
               help="Also write the suggestions as CSV to PATH "
                    "('-' prints the CSV instead of the text list)")
-def payout_suggest(freelancer_id, as_of, csv_path):
+def payout_suggest(freelancer_id, currency, as_of, csv_path):
     """Suggest what to pay each freelancer next, per currency.
 
     Derived from collected earnings and the payout ledger — read-only,
@@ -1114,7 +1117,11 @@ def payout_suggest(freelancer_id, as_of, csv_path):
     the still-held balance when no split is set — collected, paid out,
     and the split) plus the same timing in trailing `payout_status` /
     `payout_date` columns. An empty suggestion list exports a
-    header-only CSV. Record all suggestions at once with
+    header-only CSV. `--currency CODE` (case-insensitive, a blank
+    code is no restriction) restricts the suggestions to one currency
+    and combines (AND) with `--freelancer`, so the list previews
+    exactly what `payout settle --currency CODE` would record.
+    Record all suggestions at once with
     `payout settle`, or one amount by hand with `payout record`,
     which enforces its own guard.
     """
@@ -1123,7 +1130,8 @@ def payout_suggest(freelancer_id, as_of, csv_path):
         db.close()
         raise click.ClickException(f"no freelancer #{freelancer_id}")
     try:
-        rows = payout_suggestions(db, freelancer_id)
+        rows = payout_suggestions(db, freelancer_id,
+                                  currency=currency)
         timing = payout_suggestion_timing(db, freelancer_id, as_of=as_of)
     except ValueError as e:
         db.close()
@@ -1217,10 +1225,7 @@ def payout_settle(freelancer_id, currency, method, paid_at, dry_run,
     if freelancer_id is not None and not db.get_freelancer(freelancer_id):
         db.close()
         raise click.ClickException(f"no freelancer #{freelancer_id}")
-    rows = payout_suggestions(db, freelancer_id)
-    if currency is not None:
-        currency = currency.strip().upper()
-        rows = [r for r in rows if r["currency"] == currency]
+    rows = payout_suggestions(db, freelancer_id, currency=currency)
     settleable = [r for r in rows if r["suggested_cents"] is not None]
     skipped = len(rows) - len(settleable)
     results = []
@@ -1593,9 +1598,10 @@ def payout_settle_due(freelancer_id, as_of, within_days, currency,
         db.close()
         raise click.ClickException(str(e))
     roster_empty = not db.list_freelancers()
-    if currency is not None:
-        currency = currency.strip().upper()
-        rows = [r for r in rows if r["currency"] == currency]
+    code = (currency or "").strip().upper()
+    if code:
+        rows = [r for r in rows
+                if (r["currency"] or "").strip().upper() == code]
     settleable = [r for r in rows if r["suggested_cents"] is not None]
     skipped = len(rows) - len(settleable)
     if roster_empty:
@@ -1743,9 +1749,10 @@ def payout_settle_overdue(freelancer_id, as_of, currency,
         db.close()
         raise click.ClickException(str(e))
     roster_empty = not db.list_freelancers()
-    if currency is not None:
-        currency = currency.strip().upper()
-        rows = [r for r in rows if r["currency"] == currency]
+    code = (currency or "").strip().upper()
+    if code:
+        rows = [r for r in rows
+                if (r["currency"] or "").strip().upper() == code]
     settleable = [r for r in rows if r["suggested_cents"] is not None]
     skipped = len(rows) - len(settleable)
     if roster_empty:

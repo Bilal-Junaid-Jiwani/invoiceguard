@@ -1280,7 +1280,8 @@ def freelancer_earnings(db: DB, freelancer_id: int | None = None) -> list[dict]:
     return rows
 
 
-def payout_suggestions(db: DB, freelancer_id: int | None = None) -> list[dict]:
+def payout_suggestions(db: DB, freelancer_id: int | None = None,
+                       currency: str | None = None) -> list[dict]:
     """What to pay each freelancer next, per currency (read-only).
 
     A suggestion is derived, never stored, and never transfers money —
@@ -1303,12 +1304,20 @@ def payout_suggestions(db: DB, freelancer_id: int | None = None) -> list[dict]:
     Only actionable rows are returned: a freelancer with no billable
     invoices, or nothing left to pay, produces no row. Rows are sorted
     with the largest suggestion first. Pass freelancer_id to restrict
-    to one freelancer; raises ValueError when they do not exist.
+    to one freelancer; raises ValueError when they do not exist. Pass
+    currency to restrict to one currency (case-insensitive code,
+    surrounding space ignored, a blank code is no restriction — the
+    same discipline the list filters use), so `payout suggest
+    --currency EUR` previews exactly what `payout settle --currency
+    EUR` would record.
     """
+    code = (currency or "").strip().upper()
     rows = []
     for e in freelancer_earnings(db, freelancer_id):
         if not e["currency"]:
             continue  # no billable invoices: nothing to suggest
+        if code and e["currency"].strip().upper() != code:
+            continue
         available = e["still_owed_cents"]
         if e["split_pct"] is None:
             suggested = None

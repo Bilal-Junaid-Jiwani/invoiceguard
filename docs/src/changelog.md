@@ -6,6 +6,19 @@ description: InvoiceGuard release history — newest first, no fluff.
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.75.0] - 2026-12-28
+
+Agency-mode slice #68: `payout suggest` currency filter. `payout settle` has restricted by currency since v0.13.0, but `payout suggest` itself — the preview of exactly that run — only restricted by freelancer: "what would `settle --currency EUR` record" meant scanning every currency line and filtering by eye. This slice gives the preview the same filter discipline the ledgers already have, and routes `settle` through it so preview and run cannot disagree.
+
+### Added
+- **`invoiceguard payout suggest [--freelancer ID] [--currency CODE] [--as-of DATE] [--csv PATH]`** — `--currency` (case-insensitive suggestion currency code, surrounding space ignored, a blank code is no restriction — the same discipline `invoice list` / `payment list` / `payout list` / `agency summary` / `project list` use) restricts the suggestions and combines (AND) with the existing `--freelancer` filter; an empty result still prints `no payout suggestions`, an unknown freelancer id is still a clean error, and `--csv PATH` exports exactly the listed rows with the same columns as before. `reports.payout_suggestions(..., currency=None)` is the library read — existing callers are unchanged. Pinned by a new test file `tests/test_payout_suggest_currency_filter.py` (currency filter case-insensitive incl. a lowercase-stored code and surrounding space, blank currency, filters combining incl. an empty intersection said out loud, the library read, filtered CSV incl. header-only empty export, settle agreeing with the preview). Docs: README payout suggest row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, site test count, and the changelog; generated docs pages rebuilt.
+
+### Fixed
+- **`payout settle` / `settle-due` / `settle-overdue` currency matching** — their exact-match `--currency` filter silently skipped a lowercase-stored `eur` row (so `settle --currency EUR` could record less than the book owed, with no message) and a blank code filtered everything out. All three now match case-insensitively with surrounding space ignored, and a blank code is no restriction, like every other currency filter in the app.
+
+### Honest scope (0.75.0)
+- A view, not a workflow: `suggest --currency` records nothing and pays nobody — recording is still `payout settle` / `payout record` through the same collected-money guard, and `--currency` matches the suggestion's stored code (case aside), so a stored-lowercase `eur` suggestion keeps its own stored code in the CSV, exactly as it does unfiltered. Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.74.0] - 2026-12-27
 
 Agency-mode slice #67: `project list` currency filter. `invoice list` (v0.72.0), `payment list` (v0.71.0), `payout list` (v0.70.0) and `agency summary` (v0.73.0) filter by currency, but `project list` itself — the book the invoices hang off — only restricted by client / contract acknowledgment: "which EUR projects still have no contract acknowledgment" meant scanning every project line. This slice gives the project book the same filter discipline the ledgers already have.
