@@ -2,6 +2,19 @@
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.76.0] - 2026-12-29
+
+Agency-mode slice #69: `payout due` / `payout overdue` currency filter. `payout settle-due` / `payout settle-overdue` have restricted by currency since v0.17.0 / v0.19.0, but `payout due` / `payout overdue` themselves — the previews of exactly those runs — only restricted by freelancer: "what would `settle-due --currency EUR` record" meant scanning every currency line and filtering by eye. This slice gives both previews the same filter discipline the ledgers already have, and routes the settle commands through it so preview and run cannot disagree.
+
+### Added
+- **`invoiceguard payout due [--freelancer ID] [--as-of DATE] [--within-days N] [--currency CODE] [--csv PATH]`** and **`invoiceguard payout overdue [--freelancer ID] [--as-of DATE] [--currency CODE] [--csv PATH]`** — `--currency` (case-insensitive suggestion currency code, surrounding space ignored, a blank code is no restriction — the same discipline `payout suggest` / `invoice list` / `payment list` / `payout list` / `agency summary` / `project list` use) restricts the pay run / missed runs and combines (AND) with the existing `--freelancer` filter; an empty result still prints `no payouts due` / `no overdue payouts`, an unknown freelancer id is still a clean error, and `--csv PATH` exports exactly the listed rows with the same columns as before. `reports.payout_due(..., currency=None)` / `reports.payout_overdue(..., currency=None)` are the library reads — existing callers are unchanged, and `settle-due` / `settle-overdue` now route through them instead of filtering rows themselves. Pinned by a new test file `tests/test_payout_due_overdue_currency_filter.py` (currency filter case-insensitive incl. a lowercase-stored code and surrounding space on both commands, blank currency, filters combining incl. an empty intersection said out loud, the library reads, filtered CSV incl. header-only empty export, settle-due / settle-overdue agreeing with the previews). Docs: README payout due / overdue rows + roadmap, docs CLI page, website test count (919).
+
+### Fixed
+- **`payout overdue` paid-since currency matching** — its exact-match check missed a payout recorded as `EUR` (record-payout normalizes the code) against a lowercase-stored `eur` suggestion, so a missed run that was actually covered on the missed date still reported as overdue. The check now matches currency case-insensitively, like every other filter.
+
+### Honest scope (0.76.0)
+- A view, not a workflow: `due --currency` / `overdue --currency` record nothing and pay nobody — recording is still `payout settle-due` / `payout settle-overdue` / `payout record` through the same collected-money guard, and `--currency` matches the suggestion's stored code (case aside), so a stored-lowercase `eur` row keeps its own stored code in the text list and CSV, exactly as it does unfiltered.
+
 ## [0.75.0] - 2026-12-28
 
 Agency-mode slice #68: `payout suggest` currency filter. `payout settle` has restricted by currency since v0.13.0, but `payout suggest` itself — the preview of exactly that run — only restricted by freelancer: "what would `settle --currency EUR` record" meant scanning every currency line and filtering by eye. This slice gives the preview the same filter discipline the ledgers already have, and routes `settle` through it so preview and run cannot disagree.

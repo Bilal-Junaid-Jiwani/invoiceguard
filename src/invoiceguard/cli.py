@@ -1401,10 +1401,14 @@ def payout_schedule_cmd(freelancer_id, as_of, csv_path):
 @click.option("--within-days", "within_days", type=int, default=0,
               help="Also include payouts due within this many days "
                    "after --as-of (default: 0, due on the day only)")
+@click.option("--currency", default=None, metavar="CODE",
+              help="Only show payouts due in this currency code "
+                   "(case-insensitive; blank = no restriction)")
 @click.option("--csv", "csv_path", default=None, metavar="PATH",
               help="Also write the pay run as CSV to PATH "
                    "('-' prints the CSV instead of the text list)")
-def payout_due_cmd(freelancer_id, as_of, within_days, csv_path):
+def payout_due_cmd(freelancer_id, as_of, within_days, currency,
+                   csv_path):
     """Show the payouts due on this pay run.
 
     The join of `payout schedule` and `payout suggest`: a scheduled
@@ -1418,7 +1422,11 @@ def payout_due_cmd(freelancer_id, as_of, within_days, csv_path):
     same columns the text list prints (freelancer, currency, the
     still-due share or — with no split set — the still-held balance,
     the schedule, and the next payout date). An empty pay run
-    exports a header-only CSV. Read-only: record the run with
+    exports a header-only CSV. `--currency CODE` (case-insensitive,
+    a blank code is no restriction) restricts the pay run to one
+    currency and combines (AND) with `--freelancer`, so the list
+    previews exactly what `payout settle-due --currency CODE`
+    would record. Read-only: record the run with
     `payout settle-due` (just this pay run) or `payout settle`
     (the whole book), which enforce their own guards.
     """
@@ -1428,7 +1436,7 @@ def payout_due_cmd(freelancer_id, as_of, within_days, csv_path):
         raise click.ClickException(f"no freelancer #{freelancer_id}")
     try:
         rows = payout_due(db, freelancer_id, as_of=as_of,
-                          within_days=within_days)
+                          within_days=within_days, currency=currency)
     except ValueError as e:
         db.close()
         raise click.ClickException(str(e))
@@ -1470,10 +1478,13 @@ def payout_due_cmd(freelancer_id, as_of, within_days, csv_path):
               help="Only show overdue payouts for this freelancer")
 @click.option("--as-of", "as_of", default=None,
               help="Pay-run date YYYY-MM-DD (default: today)")
+@click.option("--currency", default=None, metavar="CODE",
+              help="Only show overdue payouts in this currency code "
+                   "(case-insensitive; blank = no restriction)")
 @click.option("--csv", "csv_path", default=None, metavar="PATH",
               help="Also write the missed pay runs as CSV to PATH "
                    "('-' prints the CSV instead of the text list)")
-def payout_overdue_cmd(freelancer_id, as_of, csv_path):
+def payout_overdue_cmd(freelancer_id, as_of, currency, csv_path):
     """Show payouts overdue from a missed pay run.
 
     The backward half of `payout due`: a scheduled freelancer whose
@@ -1488,7 +1499,12 @@ def payout_overdue_cmd(freelancer_id, as_of, csv_path):
     the text list prints (freelancer, currency, the still-due share
     or — with no split set — the still-held balance, the schedule,
     the missed payout date, and the next payout date). An empty
-    missed run exports a header-only CSV. Read-only: record a missed
+    missed run exports a header-only CSV. `--currency CODE`
+    (case-insensitive, a blank code is no restriction) restricts
+    the missed runs to one currency and combines (AND) with
+    `--freelancer`, so the list previews exactly what
+    `payout settle-overdue --currency CODE` would record.
+    Read-only: record a missed
     run with `payout settle-overdue` (just the missed runs) or
     `payout record` (one amount by hand) or `payout settle` (the
     whole book).
@@ -1498,7 +1514,8 @@ def payout_overdue_cmd(freelancer_id, as_of, csv_path):
         db.close()
         raise click.ClickException(f"no freelancer #{freelancer_id}")
     try:
-        rows = payout_overdue(db, freelancer_id, as_of=as_of)
+        rows = payout_overdue(db, freelancer_id, as_of=as_of,
+                              currency=currency)
     except ValueError as e:
         db.close()
         raise click.ClickException(str(e))
@@ -1593,15 +1610,11 @@ def payout_settle_due(freelancer_id, as_of, within_days, currency,
         raise click.ClickException(f"no freelancer #{freelancer_id}")
     try:
         rows = payout_due(db, freelancer_id, as_of=as_of,
-                          within_days=within_days)
+                          within_days=within_days, currency=currency)
     except ValueError as e:
         db.close()
         raise click.ClickException(str(e))
     roster_empty = not db.list_freelancers()
-    code = (currency or "").strip().upper()
-    if code:
-        rows = [r for r in rows
-                if (r["currency"] or "").strip().upper() == code]
     settleable = [r for r in rows if r["suggested_cents"] is not None]
     skipped = len(rows) - len(settleable)
     if roster_empty:
@@ -1744,15 +1757,12 @@ def payout_settle_overdue(freelancer_id, as_of, currency,
         db.close()
         raise click.ClickException(f"no freelancer #{freelancer_id}")
     try:
-        rows = payout_overdue(db, freelancer_id, as_of=as_of)
+        rows = payout_overdue(db, freelancer_id, as_of=as_of,
+                              currency=currency)
     except ValueError as e:
         db.close()
         raise click.ClickException(str(e))
     roster_empty = not db.list_freelancers()
-    code = (currency or "").strip().upper()
-    if code:
-        rows = [r for r in rows
-                if (r["currency"] or "").strip().upper() == code]
     settleable = [r for r in rows if r["suggested_cents"] is not None]
     skipped = len(rows) - len(settleable)
     if roster_empty:

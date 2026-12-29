@@ -1643,7 +1643,8 @@ def payout_schedule(db: DB, freelancer_id: int | None = None,
 
 def payout_due(db: DB, freelancer_id: int | None = None,
                as_of: str | date | None = None,
-               within_days: int = 0) -> list[dict]:
+               within_days: int = 0,
+               currency: str | None = None) -> list[dict]:
     """Payouts due on the agency's pay run (read-only).
 
     Slices #6 and #9 answered "what do I pay?" and "when do I pay?"
@@ -1662,9 +1663,14 @@ def payout_due(db: DB, freelancer_id: int | None = None,
     sort by next payout date (earliest first), then largest amount
     first, then name. Pass freelancer_id to restrict to one
     freelancer; raises ValueError for an unknown freelancer or a
-    negative within_days. Read-only: this lists the pay run, it
-    never records it — record it with `payout settle-due` (just this
-    pay run) or `payout settle` (the whole book).
+    negative within_days. Pass currency to restrict to one currency
+    (case-insensitive code, surrounding space ignored, a blank code
+    is no restriction — the same discipline the list filters use),
+    so `payout due --currency EUR` previews exactly what
+    `payout settle-due --currency EUR` would record. Read-only:
+    this lists the pay run, it never records it — record it with
+    `payout settle-due` (just this pay run) or `payout settle`
+    (the whole book).
     """
     if within_days < 0:
         raise ValueError("within_days must be >= 0")
@@ -1673,7 +1679,7 @@ def payout_due(db: DB, freelancer_id: int | None = None,
     sched = {s["freelancer_id"]: s
              for s in payout_schedule(db, freelancer_id, as_of=as_of)}
     rows = []
-    for s in payout_suggestions(db, freelancer_id):
+    for s in payout_suggestions(db, freelancer_id, currency=currency):
         sch = sched.get(s["freelancer_id"])
         if sch is None or sch["next_payout_date"] is None:
             continue  # unscheduled: no date to be due by
@@ -1716,7 +1722,8 @@ def previous_payout_date(cadence: str | None, day: int | None,
 
 
 def payout_overdue(db: DB, freelancer_id: int | None = None,
-                   as_of: str | date | None = None) -> list[dict]:
+                   as_of: str | date | None = None,
+                   currency: str | None = None) -> list[dict]:
     """Payouts overdue from a missed pay run (read-only).
 
     `payout_due` only looks forward: the morning after a missed pay
@@ -1739,7 +1746,12 @@ def payout_overdue(db: DB, freelancer_id: int | None = None,
     overdue, and settled freelancers produce no row. Rows sort by
     missed payout date (earliest first), then largest amount first,
     then name. Pass freelancer_id to restrict to one freelancer;
-    raises ValueError when they do not exist. Read-only: record the
+    raises ValueError when they do not exist. Pass currency to
+    restrict to one currency (case-insensitive code, surrounding
+    space ignored, a blank code is no restriction), so
+    `payout overdue --currency EUR` previews exactly what
+    `payout settle-overdue --currency EUR` would record. Read-only:
+    record the
     missed run with `payout settle-overdue` (just the missed runs),
     `payout record` (one amount by hand), or `payout settle` (the
     whole book).
@@ -1750,7 +1762,7 @@ def payout_overdue(db: DB, freelancer_id: int | None = None,
     sched = {s["freelancer_id"]: s
              for s in payout_schedule(db, freelancer_id, as_of=as_of)}
     rows = []
-    for s in payout_suggestions(db, freelancer_id):
+    for s in payout_suggestions(db, freelancer_id, currency=currency):
         sch = sched.get(s["freelancer_id"])
         if sch is None or sch["next_payout_date"] is None:
             continue  # unscheduled: no date to have missed
@@ -1760,7 +1772,8 @@ def payout_overdue(db: DB, freelancer_id: int | None = None,
         missed = previous_payout_date(sch["payout_cadence"],
                                       sch["payout_day"], as_of=as_of)
         paid_since = any(
-            p["currency"] == s["currency"]
+            (p["currency"] or "").strip().upper()
+            == (s["currency"] or "").strip().upper()
             and p["paid_at"][:10] >= missed.isoformat()
             for p in db.list_payouts(s["freelancer_id"]))
         if paid_since:
