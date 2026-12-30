@@ -77,6 +77,7 @@ tests/test_invoice_show.py
 tests/test_invoice_timeline_csv.py
 tests/test_invoice_timeline_messages.py
 tests/test_late_fees.py
+tests/test_list_phone_filters.py
 tests/test_messaging.py
 tests/test_partial_payments.py
 tests/test_payment_list.py

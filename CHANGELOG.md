@@ -2,6 +2,16 @@
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.77.0] - 2026-12-30
+
+Agency-mode slice #70: `client list` / `freelancer list` phone filters. Both lists have filtered by email presence since v0.68.0 / v0.69.0, but neither could answer the SMS/WhatsApp question — "which clients can `invoice notify` not reach for lack of a phone" meant scanning every line for a blank phone column. This slice gives both lists the phone axis the email axis already had.
+
+### Added
+- **`invoiceguard client list [--has-email|--no-email] [--custom-dunning|--default-dunning] [--has-phone|--no-phone] [--csv PATH]`** and **`invoiceguard freelancer list [--has-email|--no-email] [--has-schedule|--no-schedule] [--has-phone|--no-phone] [--as-of DATE] [--csv PATH]`** — `--has-phone` / `--no-phone` (a blank phone counts as no phone, exactly as notify sees it) restricts each list and combines (AND) with the existing email / dunning / schedule filters; an empty filtered result still prints `no clients found` / `no freelancers found` (an unfiltered empty roster still prints nothing, as before), and `--csv PATH` exports exactly the listed rows with the same columns as before. `db.list_clients(..., has_phone=None)` / `db.list_freelancers(..., has_phone=None)` are the library reads — existing callers are unchanged. Pinned by a new test file `tests/test_list_phone_filters.py` (has/no-phone on both lists incl. a blank phone counting as none, filters combining incl. empty intersections said out loud, the library reads, filtered CSV incl. header-only empty export, empty roster). Docs: README client/freelancer list rows + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, site test count (930), and the changelog; generated docs pages rebuilt.
+
+### Honest scope (0.77.0)
+- A view, not a workflow: the filters send nothing and fix no contact details — reaching a client is still `invoice notify` / dunning, and recording a number is still `client set-phone` / `freelancer set-phone` through the same E.164 validation. Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.76.0] - 2026-12-29
 
 Agency-mode slice #69: `payout due` / `payout overdue` currency filter. `payout settle-due` / `payout settle-overdue` have restricted by currency since v0.17.0 / v0.19.0, but `payout due` / `payout overdue` themselves — the previews of exactly those runs — only restricted by freelancer: "what would `settle-due --currency EUR` record" meant scanning every currency line and filtering by eye. This slice gives both previews the same filter discipline the ledgers already have, and routes the settle commands through it so preview and run cannot disagree.

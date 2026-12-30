@@ -475,7 +475,8 @@ class DB:
         ).fetchone()
 
     def list_clients(self, has_email: bool | None = None,
-                     custom_dunning: bool | None = None
+                     custom_dunning: bool | None = None,
+                     has_phone: bool | None = None
                      ) -> list[sqlite3.Row]:
         """Clients in id order, optionally filtered.
 
@@ -484,13 +485,19 @@ class DB:
         clients are skipped by dunning); ``custom_dunning``
         restricts to clients carrying at least one per-client
         dunning-policy override (True, a disabled stage counts) or
-        on the global defaults throughout (False). Filters combine
-        (AND).
+        on the global defaults throughout (False); ``has_phone``
+        restricts to clients with a usable phone number (True) or
+        without one (False — NULL or blank; SMS/WhatsApp notify
+        cannot reach those). Filters combine (AND).
         """
         clauses = []
         if has_email is not None:
             usable = "(email IS NOT NULL AND TRIM(email) <> '')"
             clauses.append(usable if has_email else f"NOT {usable}")
+        if has_phone is not None:
+            reachable = "(phone IS NOT NULL AND TRIM(phone) <> '')"
+            clauses.append(reachable if has_phone
+                           else f"NOT {reachable}")
         if custom_dunning is not None:
             override = ("(dunning_day1 IS NOT NULL OR "
                         "dunning_day7 IS NOT NULL OR "
@@ -539,7 +546,8 @@ class DB:
         ).fetchone()
 
     def list_freelancers(self, has_email: bool | None = None,
-                         has_schedule: bool | None = None
+                         has_schedule: bool | None = None,
+                         has_phone: bool | None = None
                          ) -> list[sqlite3.Row]:
         """Freelancers in id order, optionally filtered.
 
@@ -547,13 +555,19 @@ class DB:
         address (True) or without one (False — NULL or blank);
         ``has_schedule`` restricts to freelancers with a payout
         schedule set (True) or without one (False — those never
-        appear in a pay run until a schedule is set). Filters
-        combine (AND).
+        appear in a pay run until a schedule is set); ``has_phone``
+        restricts to freelancers with a usable phone number (True)
+        or without one (False — NULL or blank). Filters combine
+        (AND).
         """
         clauses = []
         if has_email is not None:
             usable = "(email IS NOT NULL AND TRIM(email) <> '')"
             clauses.append(usable if has_email else f"NOT {usable}")
+        if has_phone is not None:
+            reachable = "(phone IS NOT NULL AND TRIM(phone) <> '')"
+            clauses.append(reachable if has_phone
+                           else f"NOT {reachable}")
         if has_schedule is not None:
             scheduled = "(payout_cadence IS NOT NULL)"
             clauses.append(scheduled if has_schedule

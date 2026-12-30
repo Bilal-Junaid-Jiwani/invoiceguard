@@ -279,15 +279,20 @@ def client_set_dunning_policy(client_id, day1, day7, day15, reset):
               help="Only show clients with a per-client dunning "
                    "override (--custom-dunning) or on the global "
                    "defaults throughout (--default-dunning)")
+@click.option("--has-phone/--no-phone", "has_phone", default=None,
+              help="Only show clients with a phone number "
+                   "(--has-phone) or without one (--no-phone; "
+                   "SMS/WhatsApp notify cannot reach those)")
 @click.option("--csv", "csv_path", default=None, metavar="PATH",
               help="Also write the list as CSV to PATH "
                    "('-' prints the CSV instead of the text list)")
-def client_list(has_email, custom_dunning, csv_path):
+def client_list(has_email, custom_dunning, has_phone, csv_path):
     """List clients.
 
-    `--has-email` / `--no-email` and `--custom-dunning` /
-    `--default-dunning` restrict the list and combine (AND); an
-    empty result prints `no clients found` instead of silence.
+    `--has-email` / `--no-email`, `--custom-dunning` /
+    `--default-dunning` and `--has-phone` / `--no-phone` restrict
+    the list and combine (AND); an empty result prints
+    `no clients found` instead of silence.
 
     The `--csv` export writes exactly the listed rows as a
     spreadsheet: one row per client, in the same id order the text
@@ -298,7 +303,8 @@ def client_list(has_email, custom_dunning, csv_path):
     """
     db = _db()
     rows = db.list_clients(has_email=has_email,
-                           custom_dunning=custom_dunning)
+                           custom_dunning=custom_dunning,
+                           has_phone=has_phone)
     csv_text = client_list_csv(rows) if csv_path else None
     db.close()
     if csv_path == "-":
@@ -578,17 +584,22 @@ def freelancer_clear_schedule(freelancer_id):
                    "(--has-schedule) or without one "
                    "(--no-schedule; those never appear in a "
                    "pay run)")
+@click.option("--has-phone/--no-phone", "has_phone", default=None,
+              help="Only show freelancers with a phone number "
+                   "(--has-phone) or without one (--no-phone)")
 @click.option("--as-of", "as_of", default=None,
               help="Project payout timing as of YYYY-MM-DD "
                    "(default: today)")
 @click.option("--csv", "csv_path", default=None, metavar="PATH",
               help="Also write the roster as CSV to PATH "
                    "('-' prints the CSV instead of the text list)")
-def freelancer_list(has_email, has_schedule, as_of, csv_path):
+def freelancer_list(has_email, has_schedule, has_phone, as_of,
+                    csv_path):
     """List freelancers.
 
-    `--has-email` / `--no-email` and `--has-schedule` /
-    `--no-schedule` restrict the roster and combine (AND); a
+    `--has-email` / `--no-email`, `--has-schedule` /
+    `--no-schedule` and `--has-phone` / `--no-phone` restrict
+    the roster and combine (AND); a
     filtered result with nobody in it prints
     `no freelancers found` instead of silence (an unfiltered
     empty roster still prints nothing, as before).
@@ -611,7 +622,8 @@ def freelancer_list(has_email, has_schedule, as_of, csv_path):
     """
     db = _db()
     rows = db.list_freelancers(has_email=has_email,
-                               has_schedule=has_schedule)
+                               has_schedule=has_schedule,
+                               has_phone=has_phone)
     try:
         timing = payout_schedule_timing(db, as_of=as_of)
     except ValueError as e:
@@ -625,7 +637,8 @@ def freelancer_list(has_email, has_schedule, as_of, csv_path):
     if csv_path:
         Path(csv_path).write_text(csv_text, encoding="utf-8")
     if not rows and (has_email is not None
-                     or has_schedule is not None):
+                     or has_schedule is not None
+                     or has_phone is not None):
         click.echo("no freelancers found")
     for r in rows:
         split = f" {_fmt_split(r['split_pct'])}" \
