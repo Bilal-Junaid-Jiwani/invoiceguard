@@ -587,19 +587,26 @@ def freelancer_clear_schedule(freelancer_id):
 @click.option("--has-phone/--no-phone", "has_phone", default=None,
               help="Only show freelancers with a phone number "
                    "(--has-phone) or without one (--no-phone)")
+@click.option("--has-split/--no-split", "has_split", default=None,
+              help="Only show freelancers with a revenue split "
+                   "set (--has-split; a 0% split counts) or "
+                   "without one (--no-split; payout settle "
+                   "skips those)")
 @click.option("--as-of", "as_of", default=None,
               help="Project payout timing as of YYYY-MM-DD "
                    "(default: today)")
 @click.option("--csv", "csv_path", default=None, metavar="PATH",
               help="Also write the roster as CSV to PATH "
                    "('-' prints the CSV instead of the text list)")
-def freelancer_list(has_email, has_schedule, has_phone, as_of,
-                    csv_path):
+def freelancer_list(has_email, has_schedule, has_phone, has_split,
+                    as_of, csv_path):
     """List freelancers.
 
     `--has-email` / `--no-email`, `--has-schedule` /
-    `--no-schedule` and `--has-phone` / `--no-phone` restrict
-    the roster and combine (AND); a
+    `--no-schedule`, `--has-phone` / `--no-phone` and
+    `--has-split` / `--no-split` (a 0% split counts as set;
+    no split means `payout settle` skips that freelancer)
+    restrict the roster and combine (AND); a
     filtered result with nobody in it prints
     `no freelancers found` instead of silence (an unfiltered
     empty roster still prints nothing, as before).
@@ -623,7 +630,8 @@ def freelancer_list(has_email, has_schedule, has_phone, as_of,
     db = _db()
     rows = db.list_freelancers(has_email=has_email,
                                has_schedule=has_schedule,
-                               has_phone=has_phone)
+                               has_phone=has_phone,
+                               has_split=has_split)
     try:
         timing = payout_schedule_timing(db, as_of=as_of)
     except ValueError as e:
@@ -638,7 +646,8 @@ def freelancer_list(has_email, has_schedule, has_phone, as_of,
         Path(csv_path).write_text(csv_text, encoding="utf-8")
     if not rows and (has_email is not None
                      or has_schedule is not None
-                     or has_phone is not None):
+                     or has_phone is not None
+                     or has_split is not None):
         click.echo("no freelancers found")
     for r in rows:
         split = f" {_fmt_split(r['split_pct'])}" \

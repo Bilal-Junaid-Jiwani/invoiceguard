@@ -6,6 +6,16 @@ description: InvoiceGuard release history — newest first, no fluff.
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.78.0] - 2026-12-31
+
+Agency-mode slice #71: `freelancer list` split filter. The roster has filtered by email presence / payout schedule since v0.69.0 and by phone since v0.77.0, but not by the axis that decides whether `payout settle` pays someone at all — a freelancer with no revenue split set is skipped by settle and never gets a suggested payout, yet finding those freelancers meant scanning every roster line for a missing split marker. This slice gives the roster the split axis the other axes already had.
+
+### Added
+- **`invoiceguard freelancer list [--has-email|--no-email] [--has-schedule|--no-schedule] [--has-phone|--no-phone] [--has-split|--no-split] [--as-of DATE] [--csv PATH]`** — `--has-split` / `--no-split` (a 0% split counts as set, exactly as settle sees it) restricts the roster and combines (AND) with the existing email / schedule / phone filters; an empty filtered result still prints `no freelancers found` (an unfiltered empty roster still prints nothing, as before), and `--csv PATH` exports exactly the listed rows with the same columns as before. `db.list_freelancers(..., has_split=None)` is the library read — existing callers are unchanged. Pinned by a new test file `tests/test_freelancer_list_split_filter.py` (has/no-split incl. a 0% split counting as set, filters combining incl. an empty intersection said out loud, the library read, `set-split` moving a freelancer across the filter, filtered CSV incl. header-only empty export, empty roster). Docs: README freelancer list row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, site test count (937), and the changelog; generated docs pages rebuilt.
+
+### Honest scope (0.78.0)
+- A view, not a workflow: the filter records nothing and pays nobody — giving a freelancer a split is still `freelancer set-split` / `freelancer add --split-pct`, and `--no-split` matches the stored split, so a freelancer on a 0% split lists under `--has-split` even though settle would suggest nothing for them. Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.77.0] - 2026-12-30
 
 Agency-mode slice #70: `client list` / `freelancer list` phone filters. Both lists have filtered by email presence since v0.68.0 / v0.69.0, but neither could answer the SMS/WhatsApp question — "which clients can `invoice notify` not reach for lack of a phone" meant scanning every line for a blank phone column. This slice gives both lists the phone axis the email axis already had.

@@ -547,7 +547,8 @@ class DB:
 
     def list_freelancers(self, has_email: bool | None = None,
                          has_schedule: bool | None = None,
-                         has_phone: bool | None = None
+                         has_phone: bool | None = None,
+                         has_split: bool | None = None
                          ) -> list[sqlite3.Row]:
         """Freelancers in id order, optionally filtered.
 
@@ -557,8 +558,11 @@ class DB:
         schedule set (True) or without one (False — those never
         appear in a pay run until a schedule is set); ``has_phone``
         restricts to freelancers with a usable phone number (True)
-        or without one (False — NULL or blank). Filters combine
-        (AND).
+        or without one (False — NULL or blank); ``has_split``
+        restricts to freelancers with a revenue split set (True —
+        a 0% split counts, it is set) or without one (False —
+        those are skipped by `payout settle` and never get a
+        suggested payout). Filters combine (AND).
         """
         clauses = []
         if has_email is not None:
@@ -572,6 +576,10 @@ class DB:
             scheduled = "(payout_cadence IS NOT NULL)"
             clauses.append(scheduled if has_schedule
                            else f"NOT {scheduled}")
+        if has_split is not None:
+            split_set = "(split_pct IS NOT NULL)"
+            clauses.append(split_set if has_split
+                           else f"NOT {split_set}")
         q = "SELECT * FROM freelancers"
         if clauses:
             q += " WHERE " + " AND ".join(clauses)
