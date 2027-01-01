@@ -2327,17 +2327,26 @@ def project_create(client_name, title, amount, currency, deposit_pct,
 @click.option("--currency", default=None, metavar="CODE",
               help="Only show projects in this currency code "
                    "(case-insensitive)")
+@click.option("--signed/--unsigned", "signed", default=None,
+              help="Only show projects with a recorded e-signature "
+                   "(--signed) or without one (--unsigned; a pending "
+                   "signing link and an acked-but-unsigned contract "
+                   "count as unsigned)")
 @click.option("--csv", "csv_path", default=None, metavar="PATH",
               help="Also write the list as CSV to PATH "
                    "('-' prints the CSV instead of the text list)")
-def project_list(client_id, contract_ack, currency, csv_path):
+def project_list(client_id, contract_ack, currency, signed, csv_path):
     """List projects.
 
-    `--client`, `--ack` / `--no-ack` and `--currency` restrict
-    the list and combine (AND); the currency code is
-    case-insensitive (surrounding space ignored, a blank code is
-    no restriction), an unknown client id is a clean error, and
-    an empty result prints `no projects found` instead of silence.
+    `--client`, `--ack` / `--no-ack`, `--currency` and
+    `--signed` / `--unsigned` restrict the list and combine (AND);
+    the currency code is case-insensitive (surrounding space
+    ignored, a blank code is no restriction), `--unsigned` matches
+    projects with no recorded e-signature (a pending signing link
+    or an acknowledged-but-unsigned contract counts as unsigned,
+    exactly as `project sign-status` sees it), an unknown client
+    id is a clean error, and an empty result prints
+    `no projects found` instead of silence.
 
     The `--csv` export writes exactly the listed rows as a
     spreadsheet: one row per project, in the same id order the
@@ -2352,7 +2361,7 @@ def project_list(client_id, contract_ack, currency, csv_path):
         raise click.ClickException(f"no client #{client_id}")
     rows = db.list_projects(client_id=client_id,
                             contract_ack=contract_ack,
-                            currency=currency)
+                            currency=currency, signed=signed)
     csv_text = project_list_csv(rows) if csv_path else None
     db.close()
     if csv_path == "-":

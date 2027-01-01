@@ -680,7 +680,8 @@ class DB:
 
     def list_projects(self, client_id: int | None = None,
                       contract_ack: bool | None = None,
-                      currency: str | None = None
+                      currency: str | None = None,
+                      signed: bool | None = None
                       ) -> list[sqlite3.Row]:
         """Projects in id order, optionally filtered.
 
@@ -689,8 +690,12 @@ class DB:
         unacknowledged (False) contracts; ``currency`` restricts to
         one project currency code (case-insensitive, surrounding
         space ignored, a blank code is no restriction — the same
-        discipline ``list_invoices`` uses). Filters combine (AND).
-        Each row also carries ``client_name``.
+        discipline ``list_invoices`` uses); ``signed`` restricts to
+        projects with a recorded e-signature (True) or without one
+        (False — no signature row, or only a pending signing link;
+        an acknowledged-but-unsigned contract counts as unsigned,
+        exactly as `project sign-status` sees it). Filters combine
+        (AND). Each row also carries ``client_name``.
         """
         q = ("""SELECT p.*, c.name AS client_name
                 FROM projects p JOIN clients c ON c.id = p.client_id""")
@@ -705,6 +710,12 @@ class DB:
         if code:
             clauses.append("UPPER(p.currency) = ?")
             args.append(code)
+        if signed is not None:
+            has_signature = ("EXISTS (SELECT 1 FROM signatures sig "
+                             "WHERE sig.project_id = p.id "
+                             "AND sig.status = 'signed')")
+            clauses.append(has_signature if signed
+                           else f"NOT {has_signature}")
         if clauses:
             q += " WHERE " + " AND ".join(clauses)
         q += " ORDER BY p.id"

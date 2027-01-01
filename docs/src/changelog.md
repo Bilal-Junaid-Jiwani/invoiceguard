@@ -6,6 +6,16 @@ description: InvoiceGuard release history — newest first, no fluff.
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.79.0] - 2027-01-01
+
+Agency-mode slice #72: `project list` signed filter. `project list` has filtered by client / contract acknowledgment since v0.67.0 and by currency since v0.74.0, but acknowledgment is not a signature — a client can ack the deposit link without ever e-signing, and a pending signing link looks exactly like no link at all in the list, so "which projects still have no e-signature" (the chase list before work starts) meant running `project sign-status` once per project. This slice gives the project book the signature axis.
+
+### Added
+- **`invoiceguard project list [--client ID] [--ack|--no-ack] [--currency CODE] [--signed|--unsigned] [--csv PATH]`** — `--signed` / `--unsigned` (a pending signing link and an acknowledged-but-unsigned contract count as unsigned, exactly as `project sign-status` sees it; a project signed more than once still lists once) restricts the list and combines (AND) with the existing `--client`, `--ack` / `--no-ack` and `--currency` filters; an empty result still prints `no projects found`, an unknown client id is still a clean error, and `--csv PATH` exports exactly the listed rows with the same columns as before. `db.list_projects(..., signed=None)` is the library read — existing callers are unchanged. Pinned by a new test file `tests/test_project_list_signed_filter.py` (signed/unsigned incl. pending and acked-but-unsigned counting as unsigned, filters combining incl. an empty intersection said out loud, the library read, signing moving a project across the filter, a second signed row not duplicating the project, filtered CSV incl. header-only empty export, empty book and unknown-client error). Docs: README project list row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, site test count (944), and the changelog; generated docs pages rebuilt.
+
+### Honest scope (0.79.0)
+- A view, not a workflow: the filter sends no signing link and chases nobody — creating one is still `project sign-request`, and `--unsigned` matches the stored signature rows, so a contract acknowledged outside the app with no e-signature on file lists under `--unsigned` even though the client agreed. Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.78.0] - 2026-12-31
 
 Agency-mode slice #71: `freelancer list` split filter. The roster has filtered by email presence / payout schedule since v0.69.0 and by phone since v0.77.0, but not by the axis that decides whether `payout settle` pays someone at all — a freelancer with no revenue split set is skipped by settle and never gets a suggested payout, yet finding those freelancers meant scanning every roster line for a missing split marker. This slice gives the roster the split axis the other axes already had.
