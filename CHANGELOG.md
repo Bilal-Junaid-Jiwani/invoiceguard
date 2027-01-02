@@ -2,6 +2,16 @@
 
 Every release, newest first. InvoiceGuard follows semver.
 
+## [0.80.0] - 2027-01-02
+
+Agency-mode slice #73: `invoice list` assigned filter. `invoice list` has filtered by status / client / project / freelancer since v0.66.0 and by currency / kind since v0.72.0, but `--freelancer ID` only answers "whose", never "nobody's" — an invoice attributed to no freelancer never enters earnings, payout suggestions, or a pay run, yet finding those invoices meant scanning every line for a missing [freelancer] tag. This slice gives the book the attribution axis.
+
+### Added
+- **`invoiceguard invoice list [--status STATUS] [--client ID] [--project ID] [--freelancer ID] [--currency CODE] [--kind deposit|milestone|final] [--assigned|--unassigned] [--as-of DATE] [--csv PATH]`** — `--assigned` / `--unassigned` restricts the list and combines (AND) with the existing filters (a specific `--freelancer ID` plus `--unassigned` is empty by construction, said out loud); an empty result still prints `no invoices found`, unknown ids are still clean errors, and `--csv PATH` exports exactly the listed rows with the same columns as before. `db.list_invoices(..., assigned=None)` is the library read — existing callers are unchanged. Pinned by a new test file `tests/test_invoice_list_assigned_filter.py` (assigned/unassigned, filters combining incl. empty intersections said out loud, the library read, assigning/clearing moving an invoice across the filter, filtered CSV incl. header-only empty export, empty book and unknown-freelancer error). Docs: README invoice list row + roadmap + test count, docs/src/cli.md, docs/src/roadmap.md, site test count (950), and the changelog; generated docs pages rebuilt.
+
+### Honest scope (0.80.0)
+- A view, not a workflow: the filter attributes nothing and pays nobody — attributing an invoice is still `invoice assign`, and `--unassigned` matches the stored attribution, so a draft or void invoice with no freelancer lists under `--unassigned` even though it would never enter a pay run anyway. Multi-freelancer workspaces remain the unshipped half of agency mode.
+
 ## [0.79.0] - 2027-01-01
 
 Agency-mode slice #72: `project list` signed filter. `project list` has filtered by client / contract acknowledgment since v0.67.0 and by currency since v0.74.0, but acknowledgment is not a signature — a client can ack the deposit link without ever e-signing, and a pending signing link looks exactly like no link at all in the list, so "which projects still have no e-signature" (the chase list before work starts) meant running `project sign-status` once per project. This slice gives the project book the signature axis.

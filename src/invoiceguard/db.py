@@ -862,7 +862,8 @@ class DB:
                       project_id: int | None = None,
                       freelancer_id: int | None = None,
                       currency: str | None = None,
-                      kind: str | None = None
+                      kind: str | None = None,
+                      assigned: bool | None = None
                       ) -> list[sqlite3.Row]:
         """Invoices in id order, optionally filtered.
 
@@ -904,6 +905,9 @@ class DB:
         if kind is not None:
             clauses.append("i.kind = ?")
             args.append(kind)
+        if assigned is not None:
+            clauses.append("i.freelancer_id IS NOT NULL" if assigned
+                           else "i.freelancer_id IS NULL")
         if clauses:
             q += " WHERE " + " AND ".join(clauses)
         q += " ORDER BY i.id"
